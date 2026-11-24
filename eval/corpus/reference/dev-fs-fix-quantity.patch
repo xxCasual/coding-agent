@@ -1,0 +1,22 @@
+diff --git a/app.py b/app.py
+--- a/app.py
++++ b/app.py
+@@ -14,8 +14,7 @@
+ class Item(BaseModel):
+     id: str
+     name: str
+-    # Bug: response quantity is serialized as string.
+-    quantity: str
++    quantity: int
+     priority: str | None = None
+ 
+ 
+@@ -30,7 +29,7 @@
+     record = {
+         "id": item_id,
+         "name": payload.name,
+-        "quantity": str(payload.quantity),
++        "quantity": payload.quantity,
+         "priority": payload.priority,
+     }
+     _STORE[item_id] = record

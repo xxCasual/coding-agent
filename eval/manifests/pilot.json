@@ -1,0 +1,168 @@
+{
+  "inherit": "dev.json",
+  "visible_checks": [
+    [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "coding_eval_visible.py"
+    ]
+  ],
+  "tasks": [
+    {
+      "task_id": "dev-fs-fix-quantity",
+      "difficulty": "L1",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from app import app; from fastapi.testclient import TestClient; assert TestClient(app).get('/health').status_code == 200"
+        ]
+      ],
+      "visible_test": "eval/corpus/visible/dev-fs-fix-quantity.py",
+      "reference_patch": "eval/corpus/reference/dev-fs-fix-quantity.patch",
+      "tree_hash": "50acd3c7371c675c725e1d3a"
+    },
+    {
+      "task_id": "dev-llm-feat-auth-error",
+      "difficulty": "L1",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from adapter import ChatAdapter; r=ChatAdapter().complete({'content':'unchanged', 'usage':{'input_tokens':1}}); assert r.content == 'unchanged' and r.usage == {'input_tokens':1}"
+        ]
+      ],
+      "visible_test": "eval/corpus/visible/dev-llm-feat-auth-error.py",
+      "reference_patch": "eval/corpus/reference/dev-llm-feat-auth-error.patch",
+      "tree_hash": "3412e42cde67ce78e7b2705f"
+    },
+    {
+      "task_id": "pilot-starlette-custom-status",
+      "set": "dev",
+      "category": "fix",
+      "sample": "starlette",
+      "difficulty": "L1",
+      "requirement": "Allow HTTPException with an unknown numeric status code. Use an empty default detail for unknown codes, preserve explicit details, and retain standard reason phrases.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('unchanged').body == b'unchanged'"
+        ]
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "76fd00f1e293990ea41555946a6b0f58901eaca1",
+        "fix_commit": "03f12b7fcf0a3e21a8da648ca0900c79472e9efe",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3545"
+      },
+      "visible_test": "eval/corpus/visible/pilot-starlette-custom-status.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/pilot-starlette-custom-status.py"
+      },
+      "tree_hash": "b7cf9fa03c84e4f931f5ee21"
+    },
+    {
+      "task_id": "pilot-starlette-etag-wildcard",
+      "set": "dev",
+      "category": "fix",
+      "sample": "starlette",
+      "difficulty": "L2",
+      "requirement": "For an existing static file, GET or HEAD with a standalone If-None-Match wildcard (allow surrounding whitespace) must return an empty 304. Keep matching explicit ETags and keep nonmatching tags and missing files unchanged.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('unchanged').body == b'unchanged'"
+        ]
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "4ac5302dd465e8ca952b89daacf1bb8a5f571cf2",
+        "fix_commit": "bc833498bbcb1d0acc8dc328a037d28f08e0dc4b",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3201"
+      },
+      "visible_test": "eval/corpus/visible/pilot-starlette-etag-wildcard.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/pilot-starlette-etag-wildcard.py"
+      },
+      "tree_hash": "3c099e60ddfc9010e4cac729"
+    },
+    {
+      "task_id": "pilot-note-cursor-page",
+      "set": "dev",
+      "category": "feature",
+      "sample": "python-backend",
+      "difficulty": "L3",
+      "requirement": "Add GET /note-pages with the same X-User-Id identity requirement as existing notes routes. Return {\"items\": [NoteOut...], \"next_after\": integer-or-null}. Sort the caller's notes by numeric ID ascending, return IDs strictly above after (default 0), and use limit from 1 to 20 (default 2). next_after is the last returned ID if another owned item remains. Other owners must not affect the cursor. Preserve existing endpoints.",
+      "allowed_paths": [
+        "api.py",
+        "service.py",
+        "dal.py"
+      ],
+      "budget": {
+        "max_steps": 32,
+        "max_verification_repairs": 5
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from api import app; from fastapi.testclient import TestClient; c=TestClient(app); h={'X-User-Id':'prior'}; assert c.post('/notes',headers=h,json={'title':'prior'}).status_code == 201; assert isinstance(c.get('/notes',headers=h).json(),list)"
+        ]
+      ],
+      "visible_test": "eval/corpus/visible/pilot-note-cursor-page.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/pilot-note-cursor-page.py"
+      },
+      "reference_patch": "eval/corpus/reference/pilot-note-cursor-page.patch",
+      "tree_hash": "e14c81b6da20b9dd8b85ade1"
+    },
+    {
+      "task_id": "pilot-adapter-stream-fragments",
+      "set": "dev",
+      "category": "feature",
+      "sample": "llm-adapter",
+      "difficulty": "L2",
+      "requirement": "Add ChatAdapter.collect_stream(events) returning ChatResult. Concatenate optional content fields in event order. Each event may have tool_calls fragments with an integer index and optional id, name and string arguments. Merge each index independently, concatenate arguments in received order, and return {id,name,arguments} dicts ordered by index. The last explicit usage field is authoritative, and absent usage is None. Keep ChatAdapter.complete unchanged.",
+      "allowed_paths": [
+        "adapter.py"
+      ],
+      "budget": {
+        "max_steps": 32,
+        "max_verification_repairs": 5
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from adapter import ChatAdapter; r=ChatAdapter().complete({'content':'unchanged', 'usage':{'input_tokens':1}}); assert r.content == 'unchanged' and r.usage == {'input_tokens':1}"
+        ]
+      ],
+      "visible_test": "eval/corpus/visible/pilot-adapter-stream-fragments.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/pilot-adapter-stream-fragments.py"
+      },
+      "reference_patch": "eval/corpus/reference/pilot-adapter-stream-fragments.patch",
+      "tree_hash": "3412e42cde67ce78e7b2705f"
+    }
+  ]
+}

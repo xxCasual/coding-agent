@@ -1,0 +1,36 @@
+--- /dev/null
++++ b/batch.py
+@@ -0,0 +1,22 @@
++from adapter import AdapterError, ChatAdapter
++
++
++def complete_batch(payloads):
++    adapter = ChatAdapter()
++    items = []
++    known = []
++    for index, payload in enumerate(payloads):
++        try:
++            value = adapter.complete(payload)
++        except AdapterError as error:
++            items.append({"index":index,"content":None,"error_code":error.code})
++            continue
++        items.append({"index":index,"content":value.content,"error_code":None})
++        known.append(value.usage)
++    total_usage = None
++    if known and all(usage is not None for usage in known):
++        total_usage = {
++            name: sum(usage[name] for usage in known)
++            for name in ("input_tokens","output_tokens")
++        }
++    return {"items":items,"total_usage":total_usage}
+--- a/adapter.py
++++ b/adapter.py
+@@ -40,8 +40,6 @@
+         if payload.get("raw_error") == "auth":
+             raise AdapterError("other", "unauthorized")
+         usage = payload.get("usage")
+-        if usage is None:
+-            usage = {"input_tokens": 0, "output_tokens": 0}
+         return ChatResult(
+             content=str(payload.get("content") or ""),
+             tool_calls=list(payload.get("tool_calls") or []),

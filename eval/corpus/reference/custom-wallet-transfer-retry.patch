@@ -1,0 +1,49 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -8,6 +8,7 @@
+         with self.connection() as database:
+             database.execute("CREATE TABLE accounts (name TEXT PRIMARY KEY, credits INTEGER NOT NULL)")
+             database.executemany("INSERT INTO accounts VALUES (?,?)", [("writer",100), ("reader",5)])
++            database.execute("CREATE TABLE transfers (id TEXT PRIMARY KEY, sender TEXT, recipient TEXT, credits INTEGER)")
+ 
+     def connection(self):
+         return sqlite3.connect(self.location, timeout=5)
+@@ -17,13 +18,20 @@
+             row = database.execute("SELECT credits FROM accounts WHERE name=?", (name,)).fetchone()
+             return row[0] if row else None
+ 
+-    def move(self, sender, recipient, credits):
++
++    def move(self, sender, recipient, credits, transfer_id):
+         with self.connection() as database:
+-            result = database.execute("UPDATE accounts SET credits=credits-? WHERE name=? AND credits>=?",
+-                                      (credits,sender,credits))
+-            if result.rowcount == 0:
++            database.execute("BEGIN IMMEDIATE")
++            previous = database.execute("SELECT sender, recipient, credits FROM transfers WHERE id=?", (transfer_id,)).fetchone()
++            if previous is not None:
++                if previous != (sender, recipient, credits):
++                    raise ValueError("transfer ID already used")
++                return
++            debit = database.execute("UPDATE accounts SET credits=credits-? WHERE name=? AND credits>=?",
++                                     (credits,sender,credits))
++            if debit.rowcount == 0:
+                 raise ValueError("insufficient credits")
+-        with self.connection() as database:
+-            result = database.execute("UPDATE accounts SET credits=credits+? WHERE name=?", (credits,recipient))
+-            if result.rowcount == 0:
++            credit = database.execute("UPDATE accounts SET credits=credits+? WHERE name=?", (credits,recipient))
++            if credit.rowcount == 0:
+                 raise LookupError("unknown recipient")
++            database.execute("INSERT INTO transfers VALUES (?,?,?,?)",(transfer_id,sender,recipient,credits))
+--- a/api.py
++++ b/api.py
+@@ -24,7 +24,7 @@
+     @app.post("/transfers")
+     def transfer(payload: CreditTransfer):
+         try:
+-            ledger.move(payload.sender,payload.recipient,payload.credits)
++            ledger.move(payload.sender, payload.recipient, payload.credits, payload.transfer_id)
+         except LookupError as error:
+             raise HTTPException(404, str(error)) from error
+         except ValueError as error:

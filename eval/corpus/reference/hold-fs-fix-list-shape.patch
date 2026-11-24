@@ -1,0 +1,8 @@
+--- a/app.py
++++ b/app.py
+@@ -39,4 +39,4 @@
+ 
+ @app.get("/items")
+ def list_items() -> dict:
+-    return {"items": None}
++    return {"items": list(_STORE.values())}

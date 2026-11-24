@@ -1,0 +1,56 @@
+{
+  "inherit": "formal.json",
+  "visible_checks": [
+    [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "coding_eval_visible.py"
+    ]
+  ],
+  "tasks": [
+    {
+      "task_id": "custom-atomic-note-batch",
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 6
+      }
+    },
+    {
+      "task_id": "custom-revision-aware-note-update",
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 6
+      }
+    },
+    {
+      "task_id": "custom-wallet-transfer-retry",
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 6
+      }
+    },
+    {
+      "task_id": "up-fastapi-computed-openapi",
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 6
+      }
+    },
+    {
+      "task_id": "up-fastapi-router-handler-cache",
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 6
+      }
+    },
+    {
+      "task_id": "up-starlette-background-after-body",
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 6
+      }
+    }
+  ]
+}

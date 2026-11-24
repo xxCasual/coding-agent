@@ -1,0 +1,11 @@
+--- a/adapter.py
++++ b/adapter.py
+@@ -40,8 +40,6 @@
+         if payload.get("raw_error") == "auth":
+             raise AdapterError("other", "unauthorized")
+         usage = payload.get("usage")
+-        if usage is None:
+-            usage = {"input_tokens": 0, "output_tokens": 0}
+         return ChatResult(
+             content=str(payload.get("content") or ""),
+             tool_calls=list(payload.get("tool_calls") or []),

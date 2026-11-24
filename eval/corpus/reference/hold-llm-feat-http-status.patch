@@ -1,0 +1,14 @@
+--- a/adapter.py
++++ b/adapter.py
+@@ -33,6 +33,11 @@
+     """OpenAI-compatible chat adapter with several incomplete mappings."""
+ 
+     def complete(self, payload: dict[str, Any]) -> ChatResult:
++        status = payload.get("http_status")
++        if isinstance(status, int) and status >= 500:
++            error = AdapterError("other", "provider returned an HTTP error")
++            error.http_status = status
++            raise error
+         if payload.get("raw_error") == "timeout":
+             raise TimeoutError_("timeout")
+         if payload.get("raw_error") == "invalid_response":

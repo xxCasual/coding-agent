@@ -1,0 +1,15 @@
+--- a/api.py
++++ b/api.py
+@@ -30,7 +30,11 @@
+ 
+ @app.post("/notes", response_model=NoteOut, status_code=201)
+ def create_note(payload: NoteIn, x_user_id: str | None = Header(default=None)) -> NoteOut:
+-    note = _SERVICE.create(_user(x_user_id), payload.title, payload.body)
++    user = _user(x_user_id)
++    try:
++        note = _SERVICE.create(user, payload.title, payload.body)
++    except ValueError as error:
++        raise HTTPException(status_code=422, detail=str(error)) from error
+     return NoteOut(**note.__dict__)
+ 
+ 

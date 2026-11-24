@@ -68,6 +68,10 @@ def main(argv: list[str] | None = None, *, api_client: TaskApiClient | None = No
         return _agent_command(args, api_client=api_client)
     if args.command == "eval":
         return _eval_command(args)
+    if args.command == "eval-preflight":
+        return _preflight_command(args)
+    if args.command == "eval-matrix":
+        return _matrix_command(args)
     if args.command == "trace":
         return _trace_command(args)
     if args.command == "review":
@@ -97,12 +101,23 @@ def _build_parser() -> argparse.ArgumentParser:
     agent.add_argument("--review-focus", default="")
 
     eval_parser = subparsers.add_parser("eval", help="run coding eval tasks via TaskService")
-    eval_parser.add_argument("--manifest", required=True, help="path to eval/manifests/dev.json or heldout.json")
+    eval_parser.add_argument("--manifest", required=True, help="path to an eval task manifest")
     eval_parser.add_argument("--variant", choices=("baseline", "test-loop", "full"), default="baseline")
     eval_parser.add_argument("--out", required=True, help="directory for JSONL results")
     eval_parser.add_argument("--task-id", action="append", dest="task_ids", default=None)
     eval_parser.add_argument("--code-commit", default="", help="git SHA recorded in result rows")
     eval_parser.add_argument("--profile-id", default="deepseek")
+
+    preflight = subparsers.add_parser("eval-preflight", help="validate frozen eval inputs and references")
+    preflight.add_argument("--manifest", type=Path, required=True)
+    preflight.add_argument("--out", type=Path, required=True)
+    preflight.add_argument("--task-id", action="append", default=None)
+
+    matrix = subparsers.add_parser("eval-matrix", help="run a frozen, budgeted real-model comparison")
+    matrix.add_argument("--manifest", type=Path, required=True)
+    matrix.add_argument("--out", type=Path, required=True)
+    matrix.add_argument("--design", choices=("harness", "context"), default="harness")
+    matrix.add_argument("--profile-id", default="deepseek")
 
     trace_parser = subparsers.add_parser("trace", help="summarize or export a recorded coding run")
     trace_parser.add_argument("run_id")
@@ -656,6 +671,41 @@ def _unreachable_local_proxy_warning() -> str | None:
             f"warning: {host}:{port} proxy from HTTPS_PROXY/HTTP_PROXY/ALL_PROXY is not reachable; "
             "model calls will fail. Unset those variables or start the proxy before eval."
         )
+
+
+def _preflight_command(args: argparse.Namespace) -> int:
+    import json
+
+    from review_agent.eval.corpus import preflight_manifest
+    from review_agent.eval.runner import REPO_ROOT
+
+    try:
+        rows = preflight_manifest(args.manifest, REPO_ROOT, get_settings(), args.task_id)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with args.out.open("x", encoding="utf-8") as report:
+            json.dump(rows, report, ensure_ascii=False, indent=2)
+            report.write("\n")
+    except (OSError, ValueError) as exc:
+        _console().print(f"eval-preflight: {exc}")
+        return 2
+    for row in rows:
+        _console().print(f"{'PASS' if row['passed'] else 'FAIL'} {row['task_id']}")
+    return 0 if rows and all(row["passed"] for row in rows) else 1
+
+
+def _matrix_command(args: argparse.Namespace) -> int:
+    from subprocess import SubprocessError
+
+    from review_agent.eval.matrix import run_matrix
+
+    try:
+        summary = run_matrix(args.manifest, args.out, design=args.design, settings=get_settings(),
+                             profile_id=args.profile_id)
+    except (OSError, ValueError, KeyError, SubprocessError) as exc:
+        _console().print(f"eval-matrix: {exc}")
+        return 2
+    _console().print(f"Completed {summary['expected_attempts']} attempts. Report: {args.out / 'summary.json'}")
+    return 0
 
 
 def _trace_command(args: argparse.Namespace) -> int:

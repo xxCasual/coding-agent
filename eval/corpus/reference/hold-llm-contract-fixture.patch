@@ -1,0 +1,26 @@
+--- a/adapter.py
++++ b/adapter.py
+@@ -13,12 +13,12 @@
+ 
+ class TimeoutError_(AdapterError):
+     def __init__(self, message: str = "timeout") -> None:
+-        super().__init__("timeout", message, usage={"input_tokens": 0, "output_tokens": 0})
++        super().__init__("timeout", message)
+ 
+ 
+ class InvalidResponseError(AdapterError):
+     def __init__(self, message: str = "invalid_response") -> None:
+-        super().__init__("other", message)
++        super().__init__("invalid_response", message)
+ 
+ 
+ @dataclass
+@@ -38,7 +38,7 @@
+         if payload.get("raw_error") == "invalid_response":
+             raise InvalidResponseError("invalid_response")
+         if payload.get("raw_error") == "auth":
+-            raise AdapterError("other", "unauthorized")
++            raise AdapterError("auth", "unauthorized")
+         usage = payload.get("usage")
+         if usage is None:
+             usage = {"input_tokens": 0, "output_tokens": 0}

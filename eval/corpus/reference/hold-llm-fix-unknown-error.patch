@@ -1,0 +1,11 @@
+--- a/adapter.py
++++ b/adapter.py
+@@ -39,6 +39,8 @@
+             raise InvalidResponseError("invalid_response")
+         if payload.get("raw_error") == "auth":
+             raise AdapterError("other", "unauthorized")
++        if payload.get("raw_error"):
++            raise AdapterError("other", str(payload["raw_error"]))
+         usage = payload.get("usage")
+         if usage is None:
+             usage = {"input_tokens": 0, "output_tokens": 0}

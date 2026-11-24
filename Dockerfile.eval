@@ -1,0 +1,8 @@
+# Additional dependencies for the frozen upstream corpus.
+FROM review-agent-task:dev
+USER root
+RUN python -m pip install --no-cache-dir sqlalchemy==2.0.52
+RUN python -m pip install --no-cache-dir itsdangerous==2.2.0
+RUN python -m pip install --no-cache-dir opentelemetry-api==1.44.0 pytest-timeout==2.4.0
+RUN python -m pip install --no-cache-dir httpx2==2.0.0
+USER 10001:10001

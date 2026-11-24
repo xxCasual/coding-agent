@@ -10,6 +10,16 @@
 
 ![Langfuse 修复时间线](docs/demos/langfuse-repair.png)
 
+**正式评测 · 32 题已预检**。题库分为 L1 10 题、L2 12 题、L3 10 题，包含 16 个上游修复、12 个保留题、4 个定向任务。每题在同一断网镜像中验证了原始失败、参考修复与回归检查。Pass@1 以运行成功、补丁在干净快照重放成功、隐藏验收通过为准。 [评测流程](eval/README.md) · [预检记录](docs/validation/eval-corpus-20261125.json)
+
+| 对照 | Pass@1 | 平均工具调用 | 平均单任务耗时 | 平均单任务成本 |
+| --- | --- | --- | --- | --- |
+| Baseline | 待测 | 待测 | 待测 | 待测 |
+| Test Loop | 待测 | 待测 | 待测 | 待测 |
+| Full Harness | 待测 | 待测 | 待测 | 待测 |
+
+真实模型的 6 题试点、32 题三组对照及 6 题上下文配对实验待运行。历史成绩见下方验证记录。
+
 截至 2026-09-24，R1–R4 的 Coding Agent 增量改造已交付：审查目标、任务模式、协作展示和预算内真实场景已接入现有架构。**R2 PostgreSQL 实库补验和本机 API/worker/CLI/Web 链路已通过**，并完成小型 FastAPI 真实开发与规划；过程中的缺陷及修复见 [完整链路报告](docs/fullstack-validation.md)。
 
 2026-10-06 补齐 [无 Key 完整链路冒烟](docs/validation/fullstack-smoke.md)：空数据库迁移、真实 PostgreSQL/Redis、HTTP API、Celery prefork、审批期间重启、checkpoint 续跑、真实 pytest 验收、补丁下载及 SSE 续读均通过。CI 增加 PostgreSQL/Redis service job；这条冒烟的模型决策是脚本化的，不代表真实模型效果。
@@ -126,7 +136,7 @@ review-agent agent --workspace <registered-id> --mode review --review-path app.p
 1. **用于实际小任务**：选择 Python/FastAPI 的短需求，先写清验收标准，再核对 patch、测试与 Reviewer 结果。
 2. **按实际阻塞修复**：本轮迁移和完整入口已补验，当前不扩展代理种类或架构。需要使用 Compose 应用镜像时，再验证对应部署路径。
 
-数据库测试始终使用专用测试库；`tests/test_postgres_task_store.py` 会删除/重建业务表。真实调用继续沿用同一累计预算账本，本轮剩余约 4.314 元（保守估算）。
+数据库测试始终使用专用测试库，因为 `tests/test_postgres_task_store.py` 会删除和重建业务表。真实调用沿用同一累计预算账本，剩余额度以账本当前记录为准。
 
 ## 兼容：PR review
 

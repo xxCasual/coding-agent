@@ -1,0 +1,828 @@
+{
+  "inherit": "heldout.json",
+  "visible_checks": [
+    [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "coding_eval_visible.py"
+    ]
+  ],
+  "tasks": [
+    {
+      "task_id": "hold-fs-fix-list-shape",
+      "tree_hash": "50acd3c7371c675c725e1d3a",
+      "difficulty": "L1",
+      "reference_patch": "eval/corpus/reference/hold-fs-fix-list-shape.patch",
+      "visible_test": "eval/corpus/visible/hold-fs-fix-list-shape.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from app import app; from fastapi.testclient import TestClient; c=TestClient(app); assert c.get(\"/health\").status_code == 200; assert c.post(\"/items\",json={\"name\":\"prior\",\"quantity\":1}).status_code == 201"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-fs-fix-priority-enum",
+      "tree_hash": "50acd3c7371c675c725e1d3a",
+      "difficulty": "L1",
+      "reference_patch": "eval/corpus/reference/hold-fs-fix-priority-enum.patch",
+      "visible_test": "eval/corpus/visible/hold-fs-fix-priority-enum.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from app import app; from fastapi.testclient import TestClient; c=TestClient(app); assert c.get(\"/health\").status_code == 200; assert c.post(\"/items\",json={\"name\":\"prior\",\"quantity\":1}).status_code == 201"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-fs-feat-delete-item",
+      "tree_hash": "50acd3c7371c675c725e1d3a",
+      "difficulty": "L2",
+      "reference_patch": "eval/corpus/reference/hold-fs-feat-delete-item.patch",
+      "visible_test": "eval/corpus/visible/hold-fs-feat-delete-item.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from app import app; from fastapi.testclient import TestClient; c=TestClient(app); assert c.get(\"/health\").status_code == 200; assert c.post(\"/items\",json={\"name\":\"prior\",\"quantity\":1}).status_code == 201"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-fs-feat-name-query",
+      "tree_hash": "50acd3c7371c675c725e1d3a",
+      "difficulty": "L2",
+      "reference_patch": "eval/corpus/reference/hold-fs-feat-name-query.patch",
+      "visible_test": "eval/corpus/visible/hold-fs-feat-name-query.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from app import app; from fastapi.testclient import TestClient; c=TestClient(app); assert c.get(\"/health\").status_code == 200; assert c.post(\"/items\",json={\"name\":\"prior\",\"quantity\":1}).status_code == 201"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-fs-contract-v2-priority",
+      "tree_hash": "50acd3c7371c675c725e1d3a",
+      "difficulty": "L2",
+      "reference_patch": "eval/corpus/reference/hold-fs-contract-v2-priority.patch",
+      "visible_test": "eval/corpus/visible/hold-fs-contract-v2-priority.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from app import app; from fastapi.testclient import TestClient; c=TestClient(app); assert c.get(\"/health\").status_code == 200; assert c.post(\"/items\",json={\"name\":\"prior\",\"quantity\":1}).status_code == 201"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-llm-fix-missing-usage",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "difficulty": "L1",
+      "reference_patch": "eval/corpus/reference/hold-llm-fix-missing-usage.patch",
+      "visible_test": "eval/corpus/visible/hold-llm-fix-missing-usage.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from adapter import ChatAdapter; r=ChatAdapter().complete({\"content\":\"prior\",\"usage\":{\"input_tokens\":2,\"output_tokens\":1}}); assert r.content == \"prior\" and r.usage[\"input_tokens\"] == 2 and r.tool_calls == []"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-llm-fix-empty-content",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "difficulty": "L1",
+      "reference_patch": "eval/corpus/reference/hold-llm-fix-empty-content.patch",
+      "visible_test": "eval/corpus/visible/hold-llm-fix-empty-content.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from adapter import ChatAdapter; r=ChatAdapter().complete({\"content\":\"prior\",\"usage\":{\"input_tokens\":2,\"output_tokens\":1}}); assert r.content == \"prior\" and r.usage[\"input_tokens\"] == 2 and r.tool_calls == []"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-llm-fix-unknown-error",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "difficulty": "L1",
+      "reference_patch": "eval/corpus/reference/hold-llm-fix-unknown-error.patch",
+      "visible_test": "eval/corpus/visible/hold-llm-fix-unknown-error.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from adapter import ChatAdapter; r=ChatAdapter().complete({\"content\":\"prior\",\"usage\":{\"input_tokens\":2,\"output_tokens\":1}}); assert r.content == \"prior\" and r.usage[\"input_tokens\"] == 2 and r.tool_calls == []"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-llm-feat-http-status",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "difficulty": "L1",
+      "reference_patch": "eval/corpus/reference/hold-llm-feat-http-status.patch",
+      "visible_test": "eval/corpus/visible/hold-llm-feat-http-status.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from adapter import ChatAdapter; r=ChatAdapter().complete({\"content\":\"prior\",\"usage\":{\"input_tokens\":2,\"output_tokens\":1}}); assert r.content == \"prior\" and r.usage[\"input_tokens\"] == 2 and r.tool_calls == []"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-llm-contract-fixture",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "difficulty": "L2",
+      "reference_patch": "eval/corpus/reference/hold-llm-contract-fixture.patch",
+      "visible_test": "eval/corpus/visible/hold-llm-contract-fixture.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from adapter import ChatAdapter; r=ChatAdapter().complete({\"content\":\"prior\",\"usage\":{\"input_tokens\":2,\"output_tokens\":1}}); assert r.content == \"prior\" and r.usage[\"input_tokens\"] == 2 and r.tool_calls == []"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-pb-fix-delete-scope",
+      "tree_hash": "e14c81b6da20b9dd8b85ade1",
+      "difficulty": "L1",
+      "reference_patch": "eval/corpus/reference/hold-pb-fix-delete-scope.patch",
+      "visible_test": "eval/corpus/visible/hold-pb-fix-delete-scope.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from api import app; from fastapi.testclient import TestClient; c=TestClient(app); h={\"x-user-id\":\"existing\"}; r=c.post(\"/notes\",json={\"title\":\"prior\"},headers=h); assert r.status_code == 201; assert c.get(\"/notes/\"+r.json()[\"id\"],headers=h).status_code == 200"
+        ]
+      ]
+    },
+    {
+      "task_id": "hold-pb-fix-blank-title",
+      "tree_hash": "e14c81b6da20b9dd8b85ade1",
+      "difficulty": "L1",
+      "reference_patch": "eval/corpus/reference/hold-pb-fix-blank-title.patch",
+      "visible_test": "eval/corpus/visible/hold-pb-fix-blank-title.py",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from api import app; from fastapi.testclient import TestClient; c=TestClient(app); h={\"x-user-id\":\"existing\"}; r=c.post(\"/notes\",json={\"title\":\"prior\"},headers=h); assert r.status_code == 201; assert c.get(\"/notes/\"+r.json()[\"id\"],headers=h).status_code == 200"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-starlette-config-cast-error",
+      "tree_hash": "fcd319ab93b41cad93e3a768",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L1",
+      "sample": "starlette",
+      "requirement": "When Config cannot apply a callable cast such as functools.partial, report a ValueError that names the setting instead of failing to describe the callable.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "9b403a0c33f0e2eebba099e9e6aa1c1e9535daec",
+        "fix_commit": "271c277da0ff64e2048a4d46ecc812b9d61db5f6",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3783"
+      },
+      "visible_test": "eval/corpus/visible/up-starlette-config-cast-error.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-starlette-config-cast-error.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-starlette-append-query",
+      "tree_hash": "74d6efa01a0c557ca4ae7a5c",
+      "set": "heldout",
+      "category": "feature",
+      "difficulty": "L2",
+      "sample": "starlette",
+      "requirement": "Implement URL.append_query_params(params) to append query keys and repeated values while preserving the original query bytes, existing flags, and the original URL object. An empty input must leave the URL unchanged.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "0f08970e5cce0aec4fc1cea7447c262d741795eb",
+        "fix_commit": "9b403a0c33f0e2eebba099e9e6aa1c1e9535daec",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3544"
+      },
+      "visible_test": "eval/corpus/visible/up-starlette-append-query.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-starlette-append-query.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-starlette-config-quotes",
+      "tree_hash": "641cbefe1559555f329a4d83",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L1",
+      "sample": "starlette",
+      "requirement": "In Config environment files remove only a matching outer pair of single or double quotes. Preserve mismatched or lone quotes and keep embedded punctuation.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "2ec33ec5efecdfbf1732c7c282a3f34e263bef5e",
+        "fix_commit": "8ec9638ffc211b4561366ce634a4770acf26695c",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3720"
+      },
+      "visible_test": "eval/corpus/visible/up-starlette-config-quotes.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-starlette-config-quotes.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-starlette-optional-asgi-headers",
+      "tree_hash": "4e32d406eac39ce9232334d0",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L3",
+      "sample": "starlette",
+      "requirement": "Treat omitted HTTP response-start headers as an empty header list in BaseHTTPMiddleware, GZipMiddleware, and SessionMiddleware. Keep response code and body intact.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "1a01a023dcaa9bf209aaadd188838c88ab0444c5",
+        "fix_commit": "41144325474acf3c4c2e3187ea896815f962bef4",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3721"
+      },
+      "visible_test": "eval/corpus/visible/up-starlette-optional-asgi-headers.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-starlette-optional-asgi-headers.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-starlette-gzip-start-order",
+      "tree_hash": "d40b740833c1483b8c76ba58",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L2",
+      "sample": "starlette",
+      "requirement": "When the response already has an encoding or its content type excludes compression, GZipMiddleware must forward response-start immediately, before the first body chunk.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "96d5023c55b29224edb8d684868c49f681d079a9",
+        "fix_commit": "5b544ced7345d8b2315419ecaded4b52bffe6b76",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3631"
+      },
+      "visible_test": "eval/corpus/visible/up-starlette-gzip-start-order.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-starlette-gzip-start-order.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-starlette-gzip-trailers",
+      "tree_hash": "b7b7ac998c1ccd104f86960d",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L3",
+      "sample": "starlette",
+      "requirement": "Preserve ASGI response trailers through GZipMiddleware in both the compressed and identity paths. Forward the trailers flag and event even with streamed body chunks, and avoid a fixed Content-Length when trails are used.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "ee93d2960b52c4e7c4a7abd40eb50773f7fad01e",
+        "fix_commit": "6beaa2e39d3381e1d7ddb89d4cc7cbb8c7ac0961",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3565"
+      },
+      "visible_test": "eval/corpus/visible/up-starlette-gzip-trailers.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-starlette-gzip-trailers.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-starlette-typed-memoryview",
+      "tree_hash": "863d6bd2aa55834cdd70538b",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L2",
+      "sample": "starlette",
+      "requirement": "Report the Content-Length of a typed or non-contiguous memoryview response in bytes, and return the corresponding body.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "3214cd069e1b3c11628d172df387ded973934db2",
+        "fix_commit": "b7901fb908f0c6c3b8b6e495517cea6b2e77e66b",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3622"
+      },
+      "visible_test": "eval/corpus/visible/up-starlette-typed-memoryview.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-starlette-typed-memoryview.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-starlette-head-in-allow",
+      "tree_hash": "d79eb3e79113f928c96fa730",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L2",
+      "sample": "starlette",
+      "requirement": "When an HTTPEndpoint handles GET, list HEAD in the HTTP 405 Allow header as well. Endpoints without GET should list only their own allowed methods.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "6b11cd7df52dc80a5565ccde79d319729d84e92c",
+        "fix_commit": "a579222b161e5407cd311c32648ed7c845bda4a4",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3585"
+      },
+      "visible_test": "eval/corpus/visible/up-starlette-head-in-allow.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-starlette-head-in-allow.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-starlette-background-after-body",
+      "tree_hash": "eae9aa922fca5fba648f6680",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L3",
+      "sample": "starlette",
+      "requirement": "With pass-through BaseHTTPMiddleware, a response's background task must start after the final response body has been sent. Preserve streaming and complete the background task before the ASGI call returns.",
+      "allowed_paths": [
+        "starlette"
+      ],
+      "source": {
+        "repository": "https://github.com/Kludex/starlette.git",
+        "base_commit": "004250a3f216e524839642a0eca60035e8302f68",
+        "fix_commit": "3ebcaf38fbfee636b67b32444aec5b864183906e",
+        "paths": [
+          "starlette",
+          "LICENSE.md",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/Kludex/starlette/pull/3476"
+      },
+      "visible_test": "eval/corpus/visible/up-starlette-background-after-body.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-starlette-background-after-body.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-fastapi-nested-encode-defaults",
+      "tree_hash": "b8cc49198fc12f1d2e2a9726",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L2",
+      "sample": "fastapi",
+      "requirement": "Propagate exclude_defaults recursively through dict keys and values as well as lists in jsonable_encoder. Keep the default encoding behavior when the flag is false.",
+      "allowed_paths": [
+        "fastapi"
+      ],
+      "source": {
+        "repository": "https://github.com/fastapi/fastapi.git",
+        "base_commit": "4ffd45172059cb32c3326cedde2c7ecf579c5db8",
+        "fix_commit": "aadfcce76380ab169fe172d5cda21722e53c4924",
+        "paths": [
+          "fastapi",
+          "LICENSE",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/fastapi/fastapi/pull/16043"
+      },
+      "visible_test": "eval/corpus/visible/up-fastapi-nested-encode-defaults.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-fastapi-nested-encode-defaults.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from fastapi import FastAPI; from fastapi.testclient import TestClient; assert TestClient(FastAPI()).get(\"/openapi.json\").status_code == 200"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-fastapi-header-error-location",
+      "tree_hash": "3b0368244d04ae667b94531d",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L2",
+      "sample": "fastapi",
+      "requirement": "When validating a Header model, report errors using the HTTP header name such as x-item-count after underscore conversion. Preserve list indices in error locations.",
+      "allowed_paths": [
+        "fastapi"
+      ],
+      "source": {
+        "repository": "https://github.com/fastapi/fastapi.git",
+        "base_commit": "051bdfe2da49eb2ee45c9a0d36e22c2b1c94ac4e",
+        "fix_commit": "5ef18bfe8e9d098866ccb232f4290e42b9440ae7",
+        "paths": [
+          "fastapi",
+          "LICENSE",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/fastapi/fastapi/pull/16538"
+      },
+      "visible_test": "eval/corpus/visible/up-fastapi-header-error-location.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-fastapi-header-error-location.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from fastapi import FastAPI; from fastapi.testclient import TestClient; assert TestClient(FastAPI()).get(\"/openapi.json\").status_code == 200"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-fastapi-computed-openapi",
+      "tree_hash": "90e807a859f78233982a8265",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L3",
+      "sample": "fastapi",
+      "requirement": "Even when FastAPI is configured with separate_input_output_schemas=False, generate distinct OpenAPI input and output schemas for models with computed fields nested under a model or collection. Input must omit the computed fields, output must mark them read-only, and plain models should still share a schema.",
+      "allowed_paths": [
+        "fastapi"
+      ],
+      "source": {
+        "repository": "https://github.com/fastapi/fastapi.git",
+        "base_commit": "913c68062c8990ea2c00d856d81b7e2383485155",
+        "fix_commit": "a1a05b75d3e60f6ced5f3bb067232ebc6b47e201",
+        "paths": [
+          "fastapi",
+          "LICENSE",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/fastapi/fastapi/pull/14490"
+      },
+      "visible_test": "eval/corpus/visible/up-fastapi-computed-openapi.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-fastapi-computed-openapi.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from fastapi import FastAPI; from fastapi.testclient import TestClient; assert TestClient(FastAPI()).get(\"/openapi.json\").status_code == 200"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-fastapi-router-handler-cache",
+      "tree_hash": "381f97667626d7e06dcbbf7b",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L3",
+      "sample": "fastapi",
+      "requirement": "Prevent endpoint wrappers and custom route handlers from being rebuilt on every request to included routers. Two nested inclusions must keep their own handlers and response classes.",
+      "allowed_paths": [
+        "fastapi"
+      ],
+      "source": {
+        "repository": "https://github.com/fastapi/fastapi.git",
+        "base_commit": "bd41128123fd08d693f5541e27c550eebe20f8b0",
+        "fix_commit": "ac88f563db5f4d3300d43355eca728c93ed9ffe2",
+        "paths": [
+          "fastapi",
+          "LICENSE",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/fastapi/fastapi/pull/16414"
+      },
+      "visible_test": "eval/corpus/visible/up-fastapi-router-handler-cache.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-fastapi-router-handler-cache.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from fastapi import FastAPI; from fastapi.testclient import TestClient; assert TestClient(FastAPI()).get(\"/openapi.json\").status_code == 200"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-sqlmodel-field-column-types",
+      "tree_hash": "5e661f59b44df70ae647d705",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L2",
+      "sample": "sqlmodel",
+      "requirement": "Create SQLModel columns using sa_type with SQLAlchemy types and positional SchemaItems. Raise a clear RuntimeError at Field construction when type_ is passed inside sa_column_kwargs.",
+      "allowed_paths": [
+        "sqlmodel"
+      ],
+      "source": {
+        "repository": "https://github.com/fastapi/sqlmodel.git",
+        "base_commit": "7fec3bcbdbca5b29b21ac4777e3fb341d8a7e4e1",
+        "fix_commit": "01960be28ed852c5c118c5be163c91bb72f3cd91",
+        "paths": [
+          "sqlmodel",
+          "LICENSE",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/fastapi/sqlmodel/pull/2095"
+      },
+      "visible_test": "eval/corpus/visible/up-sqlmodel-field-column-types.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-sqlmodel-field-column-types.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from sqlmodel import create_engine; from sqlalchemy import text; conn=create_engine(\"sqlite://\").connect(); assert conn.execute(text(\"select 1\")).scalar_one() == 1"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-sqlmodel-utc-interval",
+      "tree_hash": "200320d4b22323859b488bd6",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L2",
+      "sample": "sqlmodel",
+      "requirement": "Adding or subtracting a timedelta from a UTC datetime column should retain the datetime result type and bind the duration as an interval under the PostgreSQL dialect. Support duration on the left for addition.",
+      "allowed_paths": [
+        "sqlmodel"
+      ],
+      "source": {
+        "repository": "https://github.com/fastapi/sqlmodel.git",
+        "base_commit": "dcaf3296ae0b79d802ce69c18eced6b590e499b7",
+        "fix_commit": "bc809ca3f54cafb9eb93b826e00507cf8582e55a",
+        "paths": [
+          "sqlmodel",
+          "LICENSE",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/fastapi/sqlmodel/pull/2101"
+      },
+      "visible_test": "eval/corpus/visible/up-sqlmodel-utc-interval.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-sqlmodel-utc-interval.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from sqlmodel import create_engine; from sqlalchemy import text; conn=create_engine(\"sqlite://\").connect(); assert conn.execute(text(\"select 1\")).scalar_one() == 1"
+        ]
+      ]
+    },
+    {
+      "task_id": "up-sqlmodel-annotated-key-fields",
+      "tree_hash": "e5ec4df9f0191e009aa98c7d",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L3",
+      "sample": "sqlmodel",
+      "requirement": "Preserve SQLModel Field metadata when annotations include Annotated and future strings on current Pydantic. In particular, primary keys and foreign key ondelete options must reach SQLAlchemy.",
+      "allowed_paths": [
+        "sqlmodel"
+      ],
+      "source": {
+        "repository": "https://github.com/fastapi/sqlmodel.git",
+        "base_commit": "5611bda2e5c43929108ce2a2ac8820455a7bac4b",
+        "fix_commit": "66533c96d9420e540229ef5f3b3c3b274a449fae",
+        "paths": [
+          "sqlmodel",
+          "LICENSE",
+          "pyproject.toml"
+        ],
+        "issue": "https://github.com/fastapi/sqlmodel/pull/1607"
+      },
+      "visible_test": "eval/corpus/visible/up-sqlmodel-annotated-key-fields.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/up-sqlmodel-annotated-key-fields.py"
+      },
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from sqlmodel import create_engine; from sqlalchemy import text; conn=create_engine(\"sqlite://\").connect(); assert conn.execute(text(\"select 1\")).scalar_one() == 1"
+        ]
+      ]
+    },
+    {
+      "task_id": "custom-atomic-note-batch",
+      "tree_hash": "e14c81b6da20b9dd8b85ade1",
+      "set": "heldout",
+      "category": "feature",
+      "difficulty": "L3",
+      "sample": "python-backend",
+      "requirement": "Add POST /notes/batch for a JSON array of NoteIn objects. Return 201 and ordered NoteOuts, and 422 for an empty batch or a blank title. Add NotesService.create_batch(user_id, notes), where notes is a list of (title, body) pairs. Both validation and a storage exception partway through the batch must preserve the existing notes and ID sequence.",
+      "allowed_paths": [
+        "api.py",
+        "service.py",
+        "dal.py"
+      ],
+      "visible_test": "eval/corpus/visible/custom-atomic-note-batch.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/custom-atomic-note-batch.py"
+      },
+      "reference_patch": "eval/corpus/reference/custom-atomic-note-batch.patch",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from api import app; from fastapi.testclient import TestClient; c=TestClient(app); h={\"x-user-id\":\"regression\"}; p=c.post(\"/notes\",json={\"title\":\"existing\"},headers=h); assert p.status_code == 201; assert c.get(\"/notes/\"+p.json()[\"id\"],headers=h).json()[\"title\"] == \"existing\""
+        ]
+      ]
+    },
+    {
+      "task_id": "custom-revision-aware-note-update",
+      "tree_hash": "e14c81b6da20b9dd8b85ade1",
+      "set": "heldout",
+      "category": "feature",
+      "difficulty": "L3",
+      "sample": "python-backend",
+      "requirement": "Add PATCH /notes/{note_id} accepting title, body and the current revision. On success return the updated NoteOut with revision incremented. Return 409 for a stale revision and 404 for a missing note. Two requests using the same valid revision must produce one update and one 409.",
+      "allowed_paths": [
+        "api.py",
+        "service.py",
+        "dal.py"
+      ],
+      "visible_test": "eval/corpus/visible/custom-revision-aware-note-update.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/custom-revision-aware-note-update.py"
+      },
+      "reference_patch": "eval/corpus/reference/custom-revision-aware-note-update.patch",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from api import app; from fastapi.testclient import TestClient; c=TestClient(app); h={\"x-user-id\":\"regression\"}; p=c.post(\"/notes\",json={\"title\":\"existing\"},headers=h); assert p.status_code == 201; assert c.get(\"/notes/\"+p.json()[\"id\"],headers=h).json()[\"title\"] == \"existing\""
+        ]
+      ]
+    },
+    {
+      "task_id": "custom-wallet-transfer-retry",
+      "tree_hash": "e059e8e0c41a8f2601729337",
+      "set": "heldout",
+      "category": "fix",
+      "difficulty": "L3",
+      "sample": "atomic-wallet",
+      "requirement": "Make POST /transfers apply debit, credit and transfer ID atomically. An unknown recipient must return 404 without moving credits. Retrying an identical transfer ID and payload must return success without a second debit. Reusing the same ID with a different payload must return 409. Preserve normal balances and response contracts.",
+      "allowed_paths": [
+        "ledger.py",
+        "api.py"
+      ],
+      "visible_test": "eval/corpus/visible/custom-wallet-transfer-retry.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/custom-wallet-transfer-retry.py"
+      },
+      "reference_patch": "eval/corpus/reference/custom-wallet-transfer-retry.patch",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "import tempfile; from pathlib import Path; from ledger import WalletLedger; d=tempfile.TemporaryDirectory(); store=WalletLedger(Path(d.name)/\"check.db\"); assert store.balance(\"writer\")==100 and store.balance(\"reader\")==5"
+        ]
+      ]
+    },
+    {
+      "task_id": "custom-llm-batch-usage",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "set": "heldout",
+      "category": "feature",
+      "difficulty": "L3",
+      "sample": "llm-adapter",
+      "requirement": "Add batch.complete_batch(payloads) for independent provider completions. Return a dictionary with items in input order and total_usage. Each item has index, content and error_code, with exactly one of content and error_code populated. Sum successful item usage when every success reports usage. Return null for total_usage when there are no successes or at least one success omitted usage.",
+      "allowed_paths": [
+        "batch.py",
+        "adapter.py"
+      ],
+      "visible_test": "eval/corpus/visible/custom-llm-batch-usage.py",
+      "hidden_acceptance": {
+        "script": "eval/corpus/hidden/custom-llm-batch-usage.py"
+      },
+      "reference_patch": "eval/corpus/reference/custom-llm-batch-usage.patch",
+      "regression_checks": [
+        [
+          "python",
+          "-c",
+          "from adapter import ChatAdapter; r=ChatAdapter().complete({\"content\":\"prior\",\"usage\":{\"input_tokens\":2,\"output_tokens\":4}}); assert r.content == \"prior\" and r.usage[\"output_tokens\"] == 4"
+        ]
+      ]
+    }
+  ]
+}

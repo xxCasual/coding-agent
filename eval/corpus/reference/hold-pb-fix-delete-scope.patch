@@ -1,0 +1,11 @@
+--- a/dal.py
++++ b/dal.py
+@@ -35,7 +35,7 @@
+ 
+     def delete(self, note_id: str, user_id: str) -> bool:
+         note = self._rows.get(note_id)
+-        if note is None:
++        if note is None or note.user_id != user_id:
+             return False
+         del self._rows[note_id]
+         return True

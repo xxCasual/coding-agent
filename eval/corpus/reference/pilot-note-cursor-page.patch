@@ -1,0 +1,46 @@
+diff --git a/api.py b/api.py
+--- a/api.py
++++ b/api.py
+@@ -1,6 +1,6 @@
+ from __future__ import annotations
+ 
+-from fastapi import FastAPI, Header, HTTPException
++from fastapi import FastAPI, Header, HTTPException, Query
+ from pydantic import BaseModel
+ 
+ from service import NotesService
+@@ -45,3 +45,18 @@
+ @app.get("/notes", response_model=list[NoteOut])
+ def list_notes(x_user_id: str | None = Header(default=None)) -> list[NoteOut]:
+     return [NoteOut(**note.__dict__) for note in _SERVICE.list(_user(x_user_id))]
++
++
++class NotePage(BaseModel):
++    items: list[NoteOut]
++    next_after: int | None
++
++
++@app.get("/note-pages", response_model=NotePage)
++def note_pages(
++    limit: int = Query(default=2, ge=1, le=20),
++    after: int = Query(default=0, ge=0),
++    x_user_id: str | None = Header(default=None),
++) -> NotePage:
++    notes, cursor = _SERVICE.page(_user(x_user_id), after=after, limit=limit)
++    return NotePage(items=[NoteOut(**note.__dict__) for note in notes], next_after=cursor)
+diff --git a/service.py b/service.py
+--- a/service.py
++++ b/service.py
+@@ -20,3 +20,12 @@
+ 
+     def delete(self, user_id: str, note_id: str) -> bool:
+         return self.dal.delete(note_id, user_id)
++
++    def page(self, user_id: str, *, after: int, limit: int) -> tuple[list[Note], int | None]:
++        notes = sorted(
++            (note for note in self.dal.list_for_user(user_id)
++             if note.user_id == user_id and int(note.id) > after),
++            key=lambda note: int(note.id),
++        )
++        page = notes[:limit]
++        return page, int(page[-1].id) if len(notes) > limit else None

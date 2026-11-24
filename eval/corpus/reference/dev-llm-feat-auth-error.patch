@@ -1,0 +1,12 @@
+diff --git a/adapter.py b/adapter.py
+--- a/adapter.py
++++ b/adapter.py
+@@ -38,7 +38,7 @@
+         if payload.get("raw_error") == "invalid_response":
+             raise InvalidResponseError("invalid_response")
+         if payload.get("raw_error") == "auth":
+-            raise AdapterError("other", "unauthorized")
++            raise AdapterError("auth", "unauthorized")
+         usage = payload.get("usage")
+         if usage is None:
+             usage = {"input_tokens": 0, "output_tokens": 0}

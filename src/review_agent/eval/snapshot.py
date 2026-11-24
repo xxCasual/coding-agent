@@ -29,9 +29,19 @@ def load_manifest(path: Path, *, repo_root: Path) -> list:
 
     payload = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(payload, dict):
-        defaults = {"visible_checks": payload.get("visible_checks", [])}
+        defaults = {name: payload[name] for name in ("visible_checks", "regression_checks") if name in payload}
+        inherited = {}
+        if payload.get("inherit"):
+            older = json.loads((path.parent / payload["inherit"]).read_text(encoding="utf-8"))
+            inherited = {item["task_id"]: item for item in older["tasks"]}
         tasks = payload["tasks"]
     else:
         defaults = {}
+        inherited = {}
         tasks = payload
-    return [EvalTask.from_dict({**defaults, **item}, repo_root=repo_root) for item in tasks]
+    expanded = [EvalTask.from_dict(
+        {**inherited.get(item["task_id"], {}), **defaults, **item}, repo_root=repo_root,
+    ) for item in tasks]
+    if len({task.task_id for task in expanded}) != len(expanded):
+        raise ValueError(f"{path}: duplicate task IDs")
+    return expanded

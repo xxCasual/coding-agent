@@ -2,18 +2,43 @@
 
 Frozen sample trees, task manifests, and trusted hidden acceptance live here.
 
-- `samples/` — three self-contained example projects. Runner copies a clean git snapshot per run.
+- `samples/` — self-contained example projects. The runner starts each attempt from a fresh Git snapshot.
 - `manifests/dev.json` — 8 development tasks (4 fix / 3 feature / 1 contract).
-- `manifests/heldout.json` — 24 reserved tasks (12 / 8 / 4). Do not use for prompt tuning.
+- `manifests/heldout.json` — original reserved tasks retained for reproducibility.
+- `manifests/pilot.json` — 6 development tasks, separate from the formal set.
+- `manifests/formal.json` — 32 held-out tasks at three difficulty levels.
+- `manifests/context.json` — 6 predefined L3 tasks from the formal set with a higher shared repair budget.
 - `hidden/<task_id>/check.py` — independent acceptance. Never copy into an Agent workspace.
+- `corpus/` — candidate-visible tests, independent hidden checks and local reference patches.
 - `profiles/` — original V02 profiles retained with the historical results.
 - `results/` — local JSONL output (gitignored).
 
-Do not read held-out hidden checks when authoring prompts. Formal model runs belong to M12.
+## Frozen corpus and preflight
+
+| Source | Tasks | Pin |
+| --- | ---: | --- |
+| Starlette, FastAPI, SQLModel | 16 | Upstream issue or PR, faulty commit, fix commit and exported paths |
+| Retained local held-out scenarios | 12 | Input tree digest and local reference patch |
+| Purpose-built scenarios | 4 | Input tree digest and local reference patch |
+
+The set has 10 L1, 12 L2 and 10 L3 tasks. Each task has an editable scope. The fixed public test is present in all three arms. The evaluator can run the private acceptance only after scoring the delivery. Public open-source fixes can be in model training data, so the source mix should be reported with the scores. Here, held-out means the scenarios are reserved from Agent prompting and tuning.
+
+Build the task and corpus images, then preflight each manifest. Upstream snapshots are acquired by the host and cached under `REVIEW_AGENT_DATA_ROOT`. All tests run offline inside the task image.
+
+```bash
+docker build -f Dockerfile.task -t review-agent-task:dev .
+docker build -f Dockerfile.eval -t review-agent-eval:dev .
+export REVIEW_AGENT_TASK_IMAGE=review-agent-eval:dev
+export REVIEW_AGENT_EXECUTOR_BACKEND=docker
+uv run --extra dev review-agent eval-preflight --manifest eval/manifests/formal.json \
+  --out eval/results/preflight-formal.json
+```
+
+Preflight checks that the original snapshot fails hidden acceptance, the reference passes the public and private checks, and the regression checks pass on both versions. It also verifies the frozen input hash. [Recorded preflight](../docs/validation/eval-corpus-20261125.json)
 
 ## Delivery evaluation
 
-Current variants keep the model, tool execution environment, MCP, and context settings fixed.
+The harness comparison uses the same model profile, fixed image ID, task snapshot, budgets and context optimization in all three arms. It disables MCP and persistent memory, and rotates the starting arm across tasks.
 
 | Variant | Frozen visible checks and repair | Skills and Reviewer |
 | --- | --- | --- |
@@ -21,11 +46,25 @@ Current variants keep the model, tool execution environment, MCP, and context se
 | `test-loop` | on | off |
 | `full` | on | on |
 
-Each manifest defines `visible_checks` as a list of command argument lists. A task may override the manifest default. The evaluator uses each task's step and repair limits. The runner stores each variant's JSONL in a new output file and rejects existing files. Use a fresh output directory for another attempt.
+The baseline can inspect and use the standard tools. Its automatic acceptance and repair loop is off. Baseline to test-loop estimates the effect of the automatic test loop. Test-loop to full estimates the combined effect of Skills and Reviewer.
+
+`delivery_passed` requires a successful run, the registered patch replaying cleanly inside the allowed paths, and independent acceptance of that replay. Pass@1 uses one scored attempt per arm and task. A diagnostic that passes on an incomplete workspace is recorded separately in `hidden_target`.
+
+### Real-model runs
+
+Configure `DEEPSEEK_API_KEY` locally and point `REVIEW_AGENT_BUDGET_PATH` at the existing approved CNY ledger. Set `DEEPSEEK_MODEL=deepseek-flash` for the official endpoint, `REVIEW_AGENT_PRICE_CURRENCY=CNY`, and the ledger's verified prices in `REVIEW_AGENT_PRICE_INPUT_PER_1M`, `REVIEW_AGENT_PRICE_OUTPUT_PER_1M` and `REVIEW_AGENT_PRICE_AS_OF`. The command checks authorization before running and the model client reserves and settles each request with that ledger.
 
 ```bash
-uv run --extra dev review-agent eval --manifest eval/manifests/dev.json \
-  --variant test-loop --task-id dev-fs-fix-quantity --out eval/results/dev-01
+uv run --extra dev review-agent eval-matrix --manifest eval/manifests/pilot.json \
+  --out eval/results/pilot
+uv run --extra dev review-agent eval-matrix --manifest eval/manifests/formal.json \
+  --out eval/results/formal
+uv run --extra dev review-agent eval-matrix --design context --manifest eval/manifests/context.json \
+  --out eval/results/context
 ```
 
-`delivery_passed` requires a successful run, a registered patch that applies to a clean snapshot, and independent acceptance of the replayed patch. `hidden_target` records where the check ran. A diagnostic check on the current workspace can pass after an interruption or bad delivery. Old JSONL predates `delivery_passed`; its raw artifact scores remain available.
+The pilot covers two existing local development cases, two upstream fixes and two purpose-built scenarios. Inspect its traces and budget before starting the 96 formal attempts. Use one output directory per protocol. The CLI records the commit, image ID, model, task hashes and budgets in `protocol.json`. It appends scored attempts and trace summaries to `runs.jsonl`. A platform or provider interruption stops the matrix and goes to `interruptions.jsonl`. Reissue the same command after resolving it to continue with the outstanding attempts. Tag tuning changes and start a fresh output directory when the protocol changes.
+
+The formal report includes Pass@1, mean tool calls, elapsed time, and estimated cost at the configured CNY price with known coverage, plus outcomes and per-difficulty metrics. Per-run trace summaries retain latency percentiles, tool errors and provider usage.
+
+The context comparison keeps the test loop and both task budgets fixed for each pair. It compares the 4,000-character tool preview and repair folding with the control's longer bounded previews and unfolded repair history. Source snippet injection follows the existing optimization flag. Both arms retain full logs and enforce the request budget. The report shows known token coverage, delivery passes and how many pairs actually reached two repair rounds. Use the repair counts to qualify any multi-round savings claim.

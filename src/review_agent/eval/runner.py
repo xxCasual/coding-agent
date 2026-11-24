@@ -14,8 +14,10 @@ from review_agent.db.codec import file_sha256
 from review_agent.errors import TaskNotFoundError
 from review_agent.eval.acceptance import run_hidden_acceptance
 from review_agent.eval.classify import classify_outcome
+from review_agent.eval.corpus import materialize_task, task_source
 from review_agent.eval.models import EvalResult, EvalTask, EvalVariant, HiddenOutcome
 from review_agent.eval.snapshot import load_manifest, materialize_sample
+from review_agent.eval.summarize import summarize_rows
 from review_agent.harness.models import RunStatus
 from review_agent.harness.task_store import AcceptanceSpec, InMemoryTaskStore
 from review_agent.harness.workspace_revision import compute_workspace_revision
@@ -63,6 +65,13 @@ def run_eval(
         raise ValueError(f"No matching eval tasks for: {', '.join(sorted(missing)) or manifest}")
     for task in tasks:
         _acceptance_for(task, variant)
+    selected_settings = settings or get_settings()
+    data_root = Path(selected_settings.review_agent_data_root).expanduser().resolve()
+    for task in tasks:
+        task_source(task, repo, data_root)
+    image_id = resolve_task_image(selected_settings)
+    if image_id:
+        selected_settings = selected_settings.model_copy(update={"review_agent_task_image": image_id})
     out_dir.mkdir(parents=True, exist_ok=True)
     jsonl_path = out_dir / f"{variant}.jsonl"
     results: list[EvalResult] = []
@@ -75,14 +84,16 @@ def run_eval(
                 code_commit=code_commit,
                 model_client=model_client,
                 model_client_factory=model_client_factory,
-                settings=settings,
+                settings=selected_settings,
                 profile_id=profile_id,
+                image_id=image_id,
             )
             results.append(result)
             handle.write(json.dumps(result.to_json(), ensure_ascii=False) + "\n")
             handle.flush()
+    rows = [item.to_json() for item in results]
     (out_dir / f"{variant}.summary.json").write_text(
-        json.dumps({"variant": variant, "results": [item.to_json() for item in results]}, indent=2)
+        json.dumps({"variant": variant, **summarize_rows(rows), "results": rows}, indent=2)
         + "\n",
         encoding="utf-8",
     )
@@ -101,6 +112,7 @@ def run_eval_task(
     profile_id: str = "deepseek",
     sample_root: Path | None = None,
     python_executable: str | None = None,
+    image_id: str | None = None,
 ) -> EvalResult:
     started = time.perf_counter()
     acceptance = _acceptance_for(task, variant)
@@ -113,14 +125,18 @@ def run_eval_task(
         "review_agent_max_verification_repairs": max_repairs,
     })
     data_root = Path(variant_settings.review_agent_data_root).expanduser().resolve()
-    origin = sample_root or (repo_root / "eval" / "samples" / task.sample)
-    work = data_root / "eval-origins" / f"{task.task_id}-{uuid.uuid4().hex[:8]}"
-    tree_hash = materialize_sample(origin, work)
+    origin = sample_root or task_source(task, repo_root, data_root)
+    if task.source is not None and variant_settings.review_agent_executor_backend != "docker":
+        raise ValueError("Upstream evaluation requires the Docker task executor")
+    attempt_id = uuid.uuid4().hex
+    work = data_root / "eval-origins" / f"{task.task_id}-{attempt_id}"
+    tree_hash, candidate_hash = materialize_task(task, origin, work)
     if task.tree_hash and task.tree_hash != tree_hash:
         return _result(
             task,
             variant=variant,
             tree_hash=tree_hash,
+            candidate_hash=candidate_hash,
             code_commit=code_commit,
             profile_id=profile_id,
             run_id=None,
@@ -137,7 +153,7 @@ def run_eval_task(
         )
 
     manager = WorkspaceManager(data_root)
-    workspace_id = f"eval-{task.task_id}"
+    workspace_id = f"eval-{attempt_id}"
     manager.register(workspace_id, work, display_name=task.task_id)
     store = InMemoryTaskStore()
     service = TaskService(
@@ -150,9 +166,14 @@ def run_eval_task(
     session = service.create_session(workspace_id)
     reviewer = reviewer_for(variant)
     queue_start = time.perf_counter()
+    requirement = task.requirement
+    if task.allowed_paths:
+        requirement += "\n\nEditable paths: " + ", ".join(task.allowed_paths) + "."
+    if task.visible_test is not None:
+        requirement += "\nThe supplied coding_eval_visible.py is a fixed test. Leave it unchanged."
     run = service.create_run(
         session.session_id,
-        task.requirement,
+        requirement,
         idempotency_key=str(uuid.uuid4()),
         profile_id=profile_id,
         reviewer=reviewer,
@@ -188,7 +209,8 @@ def run_eval_task(
         if run_status == RunStatus.SUCCEEDED.value and not platform_error:
             replay_root = Path(tmp) / "source"
             patch_sha256, delivery_error = _replay_delivery(
-                service, run.run_id, work, tree_hash, replay_root, latest.workspace_revision
+                service, run.run_id, work, candidate_hash, replay_root, latest.workspace_revision,
+                task.allowed_paths,
             )
             if delivery_error is None:
                 check_root = replay_root
@@ -206,6 +228,7 @@ def run_eval_task(
         task,
         variant=variant,
         tree_hash=tree_hash,
+        candidate_hash=candidate_hash,
         code_commit=code_commit,
         profile_id=profile_id,
         run_id=run.run_id,
@@ -229,12 +252,16 @@ def run_eval_task(
         hidden_target=hidden_target,
         verification_status=(latest.verification or {}).get("status"),
         tool_calls=len(store.list_tool_executions(run.run_id)),
+        estimated_cost_currency=variant_settings.review_agent_price_currency,
+        model_name=variant_settings.get_model_profile(profile_id).model,
+        task_image_id=image_id,
     )
 
 
 def _replay_delivery(
     service: TaskService, run_id: str, baseline: Path, tree_hash: str,
     destination: Path, workspace_revision: str | None,
+    allowed_paths: list[str],
 ) -> tuple[str | None, str | None]:
     patch = next((item for item in service.list_artifacts(run_id) if item.kind == "patch"
                   and item.summary == "delivery.patch"), None)
@@ -257,9 +284,38 @@ def _replay_delivery(
             return sha, f"Delivery patch failed to apply: {error[:500]}"
         if workspace_revision and compute_workspace_revision(destination) != workspace_revision:
             return sha, "Replayed patch does not match the run's verified workspace version."
+        if allowed_paths and not _changes_within_scope(destination, allowed_paths):
+            return sha, "Delivery patch changes a file outside the task's editable paths."
     except (OSError, subprocess.TimeoutExpired, TaskNotFoundError) as exc:
         return None, f"Delivery patch replay failed: {type(exc).__name__}: {exc}"
     return sha, None
+
+
+def _changes_within_scope(root: Path, allowed: list[str]) -> bool:
+    commands = (
+        ["git", "diff", "--no-ext-diff", "--name-only", "-z", "HEAD"],
+        ["git", "ls-files", "--others", "--exclude-standard", "-z"],
+    )
+    for command in commands:
+        completed = subprocess.run(command, cwd=root, capture_output=True, timeout=10, check=False)
+        if completed.returncode:
+            return False
+        for entry in completed.stdout.decode("utf-8", "surrogateescape").split("\0"):
+            if entry and not any(entry == item or entry.startswith(item.rstrip("/") + "/") for item in allowed):
+                return False
+    return True
+
+
+def resolve_task_image(settings: Settings) -> str | None:
+    if settings.review_agent_executor_backend != "docker":
+        return None
+    completed = subprocess.run(
+        ["docker", "image", "inspect", "--format", "{{.Id}}", settings.review_agent_task_image],
+        capture_output=True, text=True, timeout=10, check=False,
+    )
+    if completed.returncode:
+        raise ValueError(f"Build the configured Docker task image before evaluating: {settings.review_agent_task_image}")
+    return completed.stdout.strip()
 
 
 def _failure_reason(
@@ -331,6 +387,10 @@ def _result(
     hidden_target: Literal["patch", "workspace"] | None = None,
     verification_status: str | None = None,
     tool_calls: int = 0,
+    estimated_cost_currency: str | None = None,
+    model_name: str | None = None,
+    task_image_id: str | None = None,
+    candidate_hash: str | None = None,
 ) -> EvalResult:
     outcome = classify_outcome(
         hidden=hidden or HiddenOutcome(passed=False, exit_code=None, could_not_run=False),
@@ -374,4 +434,14 @@ def _result(
         hidden_target=hidden_target,
         verification_status=verification_status,
         tool_calls=tool_calls,
+        difficulty=task.difficulty,
+        estimated_cost_currency=estimated_cost_currency,
+        model_name=model_name,
+        task_image_id=task_image_id,
+        candidate_hash=candidate_hash,
+        failure_code=next((
+            event.payload["error_code"] for event in reversed(events or [])
+            if event.type in {"model.error", "run.failed"} and isinstance(event.payload, dict)
+            and event.payload.get("error_code")
+        ), None),
     )

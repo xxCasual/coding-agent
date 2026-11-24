@@ -1,0 +1,19 @@
+--- a/app.py
++++ b/app.py
+@@ -26,7 +26,7 @@
+ 
+ @app.post("/items", response_model=Item, status_code=201)
+ def create_item(payload: ItemCreate) -> Item:
+-    item_id = "item-1"
++    item_id = f"item-{len(_STORE) + 1}"
+     record = {
+         "id": item_id,
+         "name": payload.name,
+@@ -38,5 +38,5 @@
+ 
+ 
+ @app.get("/items")
+-def list_items() -> dict:
+-    return {"items": None}
++def list_items(name: str | None = None) -> dict:
++    return {"items": [item for item in _STORE.values() if name is None or item["name"] == name]}

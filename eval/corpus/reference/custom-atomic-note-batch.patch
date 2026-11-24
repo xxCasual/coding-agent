@@ -1,0 +1,38 @@
+--- a/api.py
++++ b/api.py
+@@ -45,3 +45,11 @@
+ @app.get("/notes", response_model=list[NoteOut])
+ def list_notes(x_user_id: str | None = Header(default=None)) -> list[NoteOut]:
+     return [NoteOut(**note.__dict__) for note in _SERVICE.list(_user(x_user_id))]
++@app.post("/notes/batch", response_model=list[NoteOut], status_code=201)
++def create_note_batch(notes: list[NoteIn], x_user_id: str | None = Header(default=None)) -> list[NoteOut]:
++    user_id = _user(x_user_id)
++    try:
++        records = _SERVICE.create_batch(user_id, [(note.title, note.body) for note in notes])
++    except ValueError as error:
++        raise HTTPException(status_code=422, detail=str(error)) from error
++    return [NoteOut(**record.__dict__) for record in records]
+--- a/service.py
++++ b/service.py
+@@ -20,3 +20,7 @@
+ 
+     def delete(self, user_id: str, note_id: str) -> bool:
+         return self.dal.delete(note_id, user_id)
++    def create_batch(self, user_id: str, notes: list[tuple[str, str]]) -> list[Note]:
++        if not notes or any(not title.strip() for title, _ in notes):
++            raise ValueError("titles are required")
++        return self.dal.insert_batch(user_id, notes)
+--- a/dal.py
++++ b/dal.py
+@@ -39,3 +39,11 @@
+             return False
+         del self._rows[note_id]
+         return True
++
++    def insert_batch(self, user_id: str, notes: list[tuple[str, str]]) -> list[Note]:
++        original_rows, original_sequence = self._rows.copy(), self._seq
++        try:
++            return [self.insert(user_id, title, content) for title, content in notes]
++        except Exception:
++            self._rows, self._seq = original_rows, original_sequence
++            raise

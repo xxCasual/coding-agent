@@ -1,0 +1,20 @@
+--- a/adapter.py
++++ b/adapter.py
+@@ -18,7 +18,7 @@
+ 
+ class InvalidResponseError(AdapterError):
+     def __init__(self, message: str = "invalid_response") -> None:
+-        super().__init__("other", message)
++        super().__init__("invalid_response", message)
+ 
+ 
+ @dataclass
+@@ -39,6 +39,8 @@
+             raise InvalidResponseError("invalid_response")
+         if payload.get("raw_error") == "auth":
+             raise AdapterError("other", "unauthorized")
++        if not payload.get("content"):
++            raise InvalidResponseError()
+         usage = payload.get("usage")
+         if usage is None:
+             usage = {"input_tokens": 0, "output_tokens": 0}

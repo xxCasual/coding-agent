@@ -1,0 +1,2 @@
+# Unified diffs prefix even empty context lines with a space.
+*.patch whitespace=-blank-at-eol,-blank-at-eof

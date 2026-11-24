@@ -73,27 +73,40 @@ class BudgetLedger:
             if os.path.exists(name):
                 os.unlink(name)
 
-    def reserve(self, profile: ModelProfile, request: dict) -> str:
+    def _check_profile(self, profile: ModelProfile) -> None:
         url = urlparse(profile.base_url)
         if (url.scheme != "https" or url.netloc != "api.deepseek.com" or url.path.rstrip("/") not in {"", "/v1"}
                 or url.query or url.fragment or profile.model != "deepseek-flash"):
             raise BudgetError("Budget guard supports only the verified official deepseek-flash endpoint.")
+
+    def _check_capacity(self, data: dict, profile: ModelProfile) -> None:
+        prices = data["peak_cny_per_million"]
+        if (profile.price_input_per_1m != prices["input"] or profile.price_output_per_1m != prices["output"]
+                or not profile.price_as_of):
+            raise BudgetError("Profile prices must match the verified CNY ledger prices.")
+        used = sum((self._money(item["accounted_cny"]) for item in data["requests"]), Decimal(0))
+        if used + self.RESERVATION > min(self.LIMIT, self._money(data["limit_cny"])):
+            raise BudgetError("Shared budget exhausted; request was not sent.")
+
+    def require_available(self, profile: ModelProfile) -> None:
+        """Check authorization without creating a reservation or contacting the provider."""
+        self._check_profile(profile)
+        with self._locked() as data:
+            self._check_capacity(data, profile)
+
+    def reserve(self, profile: ModelProfile, request: dict) -> str:
+        self._check_profile(profile)
         body_bytes = len(json.dumps(request, ensure_ascii=False).encode("utf-8"))
         if body_bytes > self.MAX_BODY_BYTES:
             raise BudgetError("Request too large for the reserved budget.")
         with self._locked() as data:
+            self._check_capacity(data, profile)
             prices = data["peak_cny_per_million"]
-            if (profile.price_input_per_1m != prices["input"] or profile.price_output_per_1m != prices["output"]
-                    or not profile.price_as_of):
-                raise BudgetError("Profile prices must match the verified CNY ledger prices.")
             # Conservative text/schema allowance, plus template overhead; never an actual token count.
             upper = ((body_bytes * 2 + 8192) * self._money(prices["input"])
                      + self.MAX_OUTPUT * self._money(prices["output"])) / 1_000_000
             if upper > self.RESERVATION:
                 raise BudgetError("Request bound exceeds reservation.")
-            used = sum((self._money(item["accounted_cny"]) for item in data["requests"]), Decimal(0))
-            if used + self.RESERVATION > min(self.LIMIT, self._money(data["limit_cny"])):
-                raise BudgetError("Shared budget exhausted; request was not sent.")
             request_id = uuid.uuid4().hex
             data["requests"].append({"id": request_id, "source": "coding-agent", "model": profile.model,
                 "n": 1, "body_bytes": body_bytes, "max_tokens": self.MAX_OUTPUT,

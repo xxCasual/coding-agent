@@ -1,0 +1,33 @@
+--- a/app.py
++++ b/app.py
+@@ -1,3 +1,4 @@
++from typing import Literal
+ from fastapi import FastAPI, HTTPException
+ from pydantic import BaseModel, Field
+ 
+@@ -8,14 +9,13 @@
+ class ItemCreate(BaseModel):
+     name: str = Field(min_length=1, max_length=80)
+     quantity: int = Field(ge=1)
+-    priority: str | None = None
++    priority: Literal["low"] | None = None
+ 
+ 
+ class Item(BaseModel):
+     id: str
+     name: str
+-    # Bug: response quantity is serialized as string.
+-    quantity: str
++    quantity: int
+     priority: str | None = None
+ 
+ 
+@@ -30,7 +30,7 @@
+     record = {
+         "id": item_id,
+         "name": payload.name,
+-        "quantity": str(payload.quantity),
++        "quantity": payload.quantity,
+         "priority": payload.priority,
+     }
+     _STORE[item_id] = record
