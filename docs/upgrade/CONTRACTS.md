@@ -31,7 +31,7 @@
 | 工作副本／执行／§4 | [workspace_manager.py](../../src/review_agent/services/workspace_manager.py)、[executor.py](../../src/review_agent/services/executor.py)、[config.py](../../src/review_agent/config.py) | 默认 `REVIEW_AGENT_EXECUTOR_BACKEND=docker`；`host` 为显式本机开发。pytest 强制 host。无参 `CommandRunner()` 仍 host（旧 PR 验证）。workspace 登记在 `DATA_ROOT/workspace_registry.json` |
 | Skills／§7 | [loader.py](../../src/review_agent/harness/skills/loader.py)、M05 接手摘要 | 元数据/正文按需加载，脚本经执行器；`REVIEW_AGENT_SKILLS_ENABLED=false` 时不构造 loader、不注入 hints、不注册 skill 工具。契约文件仍可普通读取。V02 full 打开 Skill（精简） |
 | MCP／§7 | [session.py](../../src/review_agent/harness/mcp/session.py)、[api_contract](../../src/review_agent/mcp_servers/api_contract/)、M06 接手摘要 | 首发 stdio；`mcp__{server_id}__{tool_name}`；run 内 Client 生命周期；未配置 `REVIEW_AGENT_MCP_SERVERS` 则不拉起进程。Streamable HTTP 属 O01 |
-| Eval／§2、§7 | [eval/runner.py](../../src/review_agent/eval/runner.py)、M11 接手摘要、[eval-report.md](../eval-report.md) | `review-agent eval`；baseline 关 Skill/上下文优化/Reviewer，full 打开。隐藏验收在 `eval/hidden/`，不复制进 Agent 可写目录。计分不依赖 final 文本。V02 精简 n=16（隐藏验收 16/16）；24×3 未跑 |
+| Eval／§2、§7 | [交付评测](../../eval/README.md#delivery-evaluation)、[eval/runner.py](../../src/review_agent/eval/runner.py)、[历史评测](../eval-report.md) | `review-agent eval` 提供 baseline、test-loop、full。交付得分要求成功运行、补丁可应用到干净快照、独立验收通过。历史 V02 的 16 条工作副本验收记录单独保留。 |
 | 投递材料／§7 | [README.md](../../README.md)、[docs/deploy.md](../deploy.md)、[docs/architecture.md](../architecture.md)、M12 接手摘要 | coding 为主入口；PR 为兼容。三段真模型录屏未做。不自动投递或 push |
 
 D01—D03 已在 STATUS 关闭。conda 已装 celery；本机 Redis 派发夹具已跑。业务 Alembic head 为 `0005_run_task_mode`。Compose worker/beat 全栈未常驻。V02 精简 JSONL n=16；24×3 未跑。

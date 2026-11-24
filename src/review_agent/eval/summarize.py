@@ -14,6 +14,8 @@ def summarize_jsonl(path: Path) -> dict[str, Any]:
             rows.append(json.loads(line))
     total = len(rows)
     successes = sum(1 for row in rows if row.get("outcome") == "success")
+    delivery_rows = [row for row in rows if "delivery_passed" in row]
+    deliveries = sum(row.get("delivery_passed") is True for row in delivery_rows)
     reasons = Counter(row.get("outcome") for row in rows)
     variants = {}
     for row in rows:
@@ -26,6 +28,11 @@ def summarize_jsonl(path: Path) -> dict[str, Any]:
         "attempts": total,
         "successes": successes,
         "completion_rate": (successes / total) if total else None,
+        "delivery_attempts": len(delivery_rows),
+        "delivery_passes": deliveries,
+        "first_attempt_delivery_rate": deliveries / len(delivery_rows) if delivery_rows else None,
+        "artifact_passes": sum(row.get("hidden_passed") is True for row in rows),
+        "runs_succeeded": sum(row.get("run_status") == "succeeded" for row in rows),
         "outcomes": dict(reasons),
         "by_variant": variants,
     }

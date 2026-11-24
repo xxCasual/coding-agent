@@ -659,11 +659,9 @@ class CodingGraphApp:
         repair_rounds = int(state.get("repair_rounds") or 0)
         max_repairs = deps.settings.review_agent_max_verification_repairs
         if repair_rounds >= max_repairs:
-            final = state.get("final_message") or (
-                f"Acceptance failed after {max_repairs} repair rounds."
-            )
+            final = f"Acceptance failed after {max_repairs} repair rounds."
             deps.store.update_run(run_id, status=RunStatus.FAILED)
-            _emit(deps, run_id, "run.failed", final)
+            _emit(deps, run_id, "run.failed", final, payload={"error_code": "verification_budget"})
             return {
                 "done": True,
                 "phase": "done",

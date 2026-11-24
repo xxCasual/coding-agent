@@ -45,7 +45,7 @@ flowchart TB
 | Reviewer | 只读需求/diff/源码/验证证据；主 Agent 经 `delegate_review` 委派 | 无写工具、无通用命令、不递归委派。`unavailable` 不是「无问题」 |
 | Executor / WorkspaceManager | 独立副本、文件版本、`workspace_revision`、命令取消 | 不提交/reset 原仓库；目录外符号链接拒绝 |
 
-对照评测：baseline 关 Skill 注入、上下文优化与 Reviewer；full 打开。两者不是与旧 V1 PR 协议混比。
+交付评测以 baseline 为起点。test-loop 加入冻结验收和修复，full 再加入 Skills 和 Reviewer。MCP 和上下文配置在三组间保持一致。[评测契约](../eval/README.md#delivery-evaluation)
 
 ## 恢复时核对什么
 

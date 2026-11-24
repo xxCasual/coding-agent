@@ -96,7 +96,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     eval_parser = subparsers.add_parser("eval", help="run coding eval tasks via TaskService")
     eval_parser.add_argument("--manifest", required=True, help="path to eval/manifests/dev.json or heldout.json")
-    eval_parser.add_argument("--variant", choices=("baseline", "full"), default="baseline")
+    eval_parser.add_argument("--variant", choices=("baseline", "test-loop", "full"), default="baseline")
     eval_parser.add_argument("--out", required=True, help="directory for JSONL results")
     eval_parser.add_argument("--task-id", action="append", dest="task_ids", default=None)
     eval_parser.add_argument("--code-commit", default="", help="git SHA recorded in result rows")
@@ -597,26 +597,33 @@ def _eval_command(args: argparse.Namespace) -> int:
     if proxy_warning:
         console.print(proxy_warning)
     out_dir = Path(args.out)
-    results = run_eval(
-        Path(args.manifest),
-        variant=args.variant,
-        out_dir=out_dir,
-        task_ids=args.task_ids,
-        code_commit=args.code_commit or None,
-        profile_id=args.profile_id,
-        settings=get_settings(),
-    )
+    try:
+        results = run_eval(
+            Path(args.manifest),
+            variant=args.variant,
+            out_dir=out_dir,
+            task_ids=args.task_ids,
+            code_commit=args.code_commit or None,
+            profile_id=args.profile_id,
+            settings=get_settings(),
+        )
+    except (OSError, ValueError) as exc:
+        console.print(f"eval: {exc}")
+        return 2
     jsonl = out_dir / f"{args.variant}.jsonl"
     summary = summarize_jsonl(jsonl)
     console.print(
-        f"eval {args.variant}: {summary['successes']}/{summary['attempts']} success "
+        f"eval {args.variant}: {summary['delivery_passes']}/{summary['attempts']} deliveries passed "
         f"(outcomes={summary['outcomes']})"
     )
     for result in results:
         extra = ""
         if result.outcome != "success" and result.failure_reason:
             extra = f" {result.failure_reason[:240]}"
-        console.print(f"  {result.task_id} {result.outcome} hidden={result.hidden_passed}{extra}")
+        console.print(
+            f"  {result.task_id} {result.outcome} run={result.run_status} "
+            f"hidden={result.hidden_passed} target={result.hidden_target}{extra}"
+        )
     return 0
 
 

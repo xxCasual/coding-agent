@@ -28,5 +28,10 @@ def load_manifest(path: Path, *, repo_root: Path) -> list:
     from review_agent.eval.models import EvalTask
 
     payload = json.loads(path.read_text(encoding="utf-8"))
-    tasks = payload.get("tasks") if isinstance(payload, dict) else payload
-    return [EvalTask.from_dict(item, repo_root=repo_root) for item in tasks]
+    if isinstance(payload, dict):
+        defaults = {"visible_checks": payload.get("visible_checks", [])}
+        tasks = payload["tasks"]
+    else:
+        defaults = {}
+        tasks = payload
+    return [EvalTask.from_dict({**defaults, **item}, repo_root=repo_root) for item in tasks]

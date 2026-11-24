@@ -12,8 +12,9 @@ Outcome = Literal[
     "environment",
     "model_protocol",
     "platform",
+    "delivery",
 ]
-EvalVariant = Literal["baseline", "full"]
+EvalVariant = Literal["baseline", "test-loop", "full"]
 TaskSet = Literal["dev", "heldout"]
 TaskCategory = Literal["fix", "feature", "contract"]
 
@@ -30,6 +31,7 @@ class EvalTask:
     budget: dict[str, Any]
     hidden_script: Path
     reviewer_hard: bool = False
+    visible_checks: tuple[tuple[str, ...], ...] = ()
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any], *, repo_root: Path) -> EvalTask:
@@ -40,6 +42,13 @@ class EvalTask:
         budget = dict(payload.get("budget") or {})
         budget.setdefault("max_steps", 24)
         budget.setdefault("max_verification_repairs", 2)
+        checks = payload.get("visible_checks", [])
+        if not isinstance(checks, list) or any(
+            not isinstance(argv, list) or not argv
+            or any(not isinstance(arg, str) or not arg for arg in argv)
+            for argv in checks
+        ):
+            raise ValueError(f"task {payload.get('task_id')} has invalid visible_checks")
         return cls(
             task_id=str(payload["task_id"]),
             set=payload.get("set") or "dev",
@@ -51,6 +60,7 @@ class EvalTask:
             budget=budget,
             hidden_script=(repo_root / script).resolve(),
             reviewer_hard=bool(payload.get("reviewer_hard")),
+            visible_checks=tuple(tuple(argv) for argv in checks),
         )
 
 
@@ -89,6 +99,12 @@ class EvalResult:
     reviewer: str
     skills_enabled: bool
     context_optimization: bool
+    delivery_passed: bool
+    patch_sha256: str | None
+    patch_applied: bool
+    hidden_target: Literal["patch", "workspace"] | None
+    verification_status: str | None
+    tool_calls: int
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -116,4 +132,10 @@ class EvalResult:
             "reviewer": self.reviewer,
             "skills_enabled": self.skills_enabled,
             "context_optimization": self.context_optimization,
+            "delivery_passed": self.delivery_passed,
+            "patch_sha256": self.patch_sha256,
+            "patch_applied": self.patch_applied,
+            "hidden_target": self.hidden_target,
+            "verification_status": self.verification_status,
+            "tool_calls": self.tool_calls,
         }

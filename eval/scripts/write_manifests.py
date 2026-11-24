@@ -667,8 +667,9 @@ def main() -> None:
     for item in HOLD:
         cats[item["category"]] += 1
     assert cats == {"fix": 12, "feature": 8, "contract": 4}, cats
-    (MANIFESTS / "dev.json").write_text(json.dumps({"tasks": DEV}, indent=2) + "\n", encoding="utf-8")
-    (MANIFESTS / "heldout.json").write_text(json.dumps({"tasks": HOLD}, indent=2) + "\n", encoding="utf-8")
+    for name, tasks in (("dev", DEV), ("heldout", HOLD)):
+        payload = {"visible_checks": [["python", "-m", "pytest", "-q"]], "tasks": tasks}
+        (MANIFESTS / f"{name}.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {len(DEV)} dev and {len(HOLD)} heldout tasks")
 
 

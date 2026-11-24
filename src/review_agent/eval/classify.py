@@ -15,22 +15,29 @@ def classify_outcome(
     budget: dict[str, Any] | None,
     events: list[Any] | None = None,
     platform_error: str | None = None,
+    delivery_error: str | None = None,
 ) -> Outcome:
     if platform_error:
         return "platform"
     if hidden.could_not_run:
         return "environment"
-    if hidden.passed:
-        return "success"
+    if run_status == "succeeded":
+        if delivery_error:
+            return "delivery"
+        return "success" if hidden.passed else "verification"
     if _has_model_protocol_error(events or []):
         return "model_protocol"
     if _has_environment_model_error(events or []):
         return "environment"
-    if _budget_exhausted(budget, run_status):
+    if run_status == "failed" and (
+        _budget_exhausted(budget, run_status) or any(
+            getattr(event, "type", None) == "run.failed"
+            and (getattr(event, "payload", None) or {}).get("error_code") == "verification_budget"
+            for event in (events or [])
+        )
+    ):
         return "budget"
-    if (run_status or "") in {"failed", "cancelled", "interrupted", "needs_attention"}:
-        return "implementation"
-    return "verification"
+    return "implementation"
 
 
 def _budget_exhausted(budget: dict[str, Any] | None, run_status: str | None) -> bool:
@@ -42,7 +49,7 @@ def _budget_exhausted(budget: dict[str, Any] | None, run_status: str | None) -> 
         return True
     repairs = budget.get("repair_rounds")
     max_repairs = budget.get("max_verification_repairs")
-    if repairs is not None and max_repairs is not None and int(repairs) >= int(max_repairs):
+    if repairs and max_repairs is not None and int(repairs) >= int(max_repairs):
         return True
     return (run_status or "") == "failed" and bool(budget.get("exhausted"))
 

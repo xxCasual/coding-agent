@@ -1,4 +1,12 @@
 {
+  "visible_checks": [
+    [
+      "python",
+      "-m",
+      "pytest",
+      "-q"
+    ]
+  ],
   "tasks": [
     {
       "task_id": "hold-fs-fix-health",
