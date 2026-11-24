@@ -13,6 +13,12 @@ The trace contains model turns, tool calls, workspace reconciliation, approval w
 
 The summary includes elapsed time, active attempt time, approval wait, per-span duration percentiles, tool failure rate, and known token and estimated cost totals with their coverage. Tool approvals and cancellations sit outside the failure-rate denominator. Three equivalent tool calls on the same workspace version within an attempt are a diagnostic signal to inspect for lack of progress.
 
+### Context and command evidence
+
+The context assembly span records the estimated input, available budget, and omitted or shortened message count. Model spans record provider-reported usage when available. The estimate measures serialized request size and uses an approximation for tokens.
+
+Long stdout and stderr remain available under the run's command artifacts. The model sees a preview with the beginning, tail, recognizable errors, and run-local references. It can call `read_run_log` with a reference and a line range. Older repair attempts carry the failed version, tracked edits, failure and log references in a compact record. The latest repair prompt stays in the conversation.
+
 ## Local Langfuse
 
 The optional overlay runs the upstream development stack under a separate Compose project. It exposes the web UI on loopback, with PostgreSQL, Redis, ClickHouse and MinIO on the Compose network.

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 import uuid
@@ -484,14 +485,14 @@ class TaskService:
                 continue
             resolved = path.resolve()
             rel = resolved.relative_to(data_root).as_posix()
-            body = resolved.read_bytes()
-            digest = file_sha256(body)
+            with resolved.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
             record = ArtifactRecord(
                 artifact_id=str(uuid.uuid4()),
                 run_id=run_id,
                 kind=artifact_kind_for(path.name),
                 summary=path.name,
-                size_bytes=len(body),
+                size_bytes=resolved.stat().st_size,
                 content_hash=digest,
                 storage_path=rel,
             )

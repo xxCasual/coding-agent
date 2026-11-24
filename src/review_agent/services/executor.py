@@ -16,6 +16,8 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from review_agent.command_output import preview_log, preview_text
+
 if TYPE_CHECKING:
     from review_agent.config import Settings
 
@@ -199,17 +201,15 @@ class Executor:
             handle.status = ExecutionStatus.TIMED_OUT
             handle.returncode = -1
             handle.finished_at = datetime.now(timezone.utc).isoformat()
-            handle.preview_stderr = _preview(
+            handle.preview_stderr = preview_text(
                 (handle.preview_stderr + f"\nCommand timed out after {timeout}s").strip(),
                 self.preview_chars,
             )
             self._write_meta(handle)
             return self._result_from_handle(handle)
 
-        stdout = _read_text(handle.stdout_path)
-        stderr = _read_text(handle.stderr_path)
-        handle.preview_stdout = _preview(stdout, self.preview_chars)
-        handle.preview_stderr = _preview(stderr, self.preview_chars)
+        handle.preview_stdout = preview_log(handle.stdout_path, self.preview_chars)
+        handle.preview_stderr = preview_log(handle.stderr_path, self.preview_chars)
         handle.returncode = returncode
         handle.finished_at = datetime.now(timezone.utc).isoformat()
         if cancel_flag is not None and cancel_flag.is_set():
@@ -536,8 +536,8 @@ class Executor:
         return "stopped"
 
     def _result_from_handle(self, handle: ExecutionHandle) -> ExecutionResult:
-        stdout = handle.preview_stdout or _preview(_read_text(handle.stdout_path), self.preview_chars)
-        stderr = handle.preview_stderr or _preview(_read_text(handle.stderr_path), self.preview_chars)
+        stdout = handle.preview_stdout or preview_log(handle.stdout_path, self.preview_chars)
+        stderr = handle.preview_stderr or preview_log(handle.stderr_path, self.preview_chars)
         return ExecutionResult(
             handle=handle,
             returncode=handle.returncode if handle.returncode is not None else -1,
@@ -582,21 +582,6 @@ def _bind_mount(source: Path, target: str, *, readonly: bool = False) -> str:
     encoded = io.StringIO()
     csv.writer(encoded, lineterminator="\n").writerow(fields)
     return encoded.getvalue().removesuffix("\n")
-
-
-def _preview(text: str, limit: int) -> str:
-    if len(text) <= limit:
-        return text
-    return text[:limit] + "\n...[truncated; see artifact]...\n"
-
-
-def _read_text(path: str | None) -> str:
-    if not path:
-        return ""
-    file_path = Path(path)
-    if not file_path.is_file():
-        return ""
-    return file_path.read_text(encoding="utf-8", errors="replace")
 
 
 def _docker_inspect_id(name: str) -> str | None:

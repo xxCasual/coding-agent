@@ -32,7 +32,7 @@ def classify_outcome(
     if run_status == "failed" and (
         _budget_exhausted(budget, run_status) or any(
             getattr(event, "type", None) == "run.failed"
-            and (getattr(event, "payload", None) or {}).get("error_code") == "verification_budget"
+            and (getattr(event, "payload", None) or {}).get("error_code") in {"verification_budget", "context_budget"}
             for event in (events or [])
         )
     ):

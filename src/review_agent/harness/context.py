@@ -5,9 +5,11 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from review_agent.command_output import preview_text
 from review_agent.config import ModelProfile
 from review_agent.harness.memory.models import LoadedMemories
-from review_agent.harness.models import Message
+from review_agent.harness.model_client import messages_to_openai, tools_to_openai
+from review_agent.harness.models import Message, ToolSpec
 
 
 @dataclass
@@ -45,10 +47,15 @@ class AssembledContext:
     token_estimate_is_approximate: bool
     source_message_ids: list[str]
     truncated_message_ids: list[str]
+    input_budget: int
+
+
+class ContextBudgetExceeded(ValueError):
+    """The current task and protocol metadata exceed the available input budget."""
 
 
 class ContextAssembler:
-    """Build model-facing context under profile budget without splitting tool pairs."""
+    """Project a complete model request without removing current user constraints."""
 
     def __init__(
         self,
@@ -71,209 +78,164 @@ class ContextAssembler:
         history: list[Message],
         requirement: str,
         loaded_memory: LoadedMemories,
-        tool_specs: list[dict],
+        tool_specs: list[ToolSpec],
         profile: ModelProfile | None = None,
         skill_hints: list[str] | None = None,
         failure_evidence: list[str] | None = None,
         changed_files: list[str] | None = None,
+        mode_instruction: str = "",
+        user_message_ids: list[str] | None = None,
+        folded_message_ids: list[str] | None = None,
+        repair_history: list[str] | None = None,
     ) -> AssembledContext:
-        window = (
-            profile.context_window_tokens
-            if profile and profile.context_window_tokens
-            else self.default_window_tokens
+        window = (profile.context_window_tokens if profile else None) or self.default_window_tokens
+        budget = window - self.reserve_output_tokens
+        legacy = profile is not None and profile.protocol_mode == "legacy_json"
+        tools = tools_to_openai(tool_specs)
+        keep_user = _recent_user_ids(history, user_message_ids or [])
+        task_in_history = any(id(message) in keep_user and message.content == requirement for message in history)
+        current_task = "See the current user request in the conversation." if task_in_history else requirement
+        system = (
+            "You are review-agent, a local coding harness agent.\n"
+            "Use native tools when available. Prefer small verified steps.\n"
+            "Unverified memories are hints, not project rules.\n"
+            f"Current requirement:\n{current_task}"
         )
-        approximate = profile is None or profile.context_window_tokens is None
-        budget = max(1024, window - self.reserve_output_tokens)
+        if legacy and tools:
+            system += "\n\nAvailable tools:\n" + _json(tools)
+        mode = [Message(role="system", content=mode_instruction)] if mode_instruction else []
+        system_msg = Message(role="system", content=system, message_id="system")
+        framing = 16 + (0 if legacy or not tools else _estimate(_json(tools)))
+        used = framing + _messages_cost([system_msg, *mode])
+        groups = _group_messages(history, set(folded_message_ids or []) if self.optimize else set())
+        selected = {
+            index: group for index, group in enumerate(groups)
+            if any(id(message) in keep_user for message in group)
+        }
+        used += sum(_messages_cost(group) for group in selected.values())
+        if used > budget:
+            raise ContextBudgetExceeded(f"Required context needs about {used} tokens. Available input budget is {budget}.")
 
-        snippets: list[str] = []
+        def add_system_section(content: str) -> None:
+            nonlocal system_msg, used
+            updated = system_msg.model_copy(update={"content": system_msg.content + "\n\n" + content})
+            increase = _messages_cost([updated]) - _messages_cost([system_msg])
+            if used + increase <= budget:
+                system_msg = updated
+                used += increase
+
+        for failure in reversed(failure_evidence or []):
+            add_system_section("Recent failure evidence:\n" + preview_text(failure, 600))
+        if self.optimize and repair_history:
+            for repair in reversed(repair_history):
+                add_system_section("Prior repair attempt:\n" + repair)
+
+        shortened: set[str] = set()
+        for index in reversed(range(len(groups))):
+            if index in selected:
+                continue
+            group = groups[index]
+            if self.optimize and (index < len(groups) - 2 or used + _messages_cost(group) > budget):
+                adjusted = [_shorten_tool(message) for message in group]
+            else:
+                adjusted = group
+            size = _messages_cost(adjusted)
+            if used + size <= budget:
+                selected[index] = adjusted
+                used += size
+                shortened.update(
+                    original.message_id for original, compacted in zip(group, adjusted)
+                    if original.message_id and original.content != compacted.content
+                )
+
+        if skill_hints:
+            for hint in skill_hints:
+                add_system_section("Skill hint: " + hint)
+        if loaded_memory.index_markdown:
+            add_system_section("Memory index:\n" + loaded_memory.index_markdown)
+        for entry in loaded_memory.entries:
+            label = "memory" if entry.verification_status != "unverified" or entry.user_confirmed else "unverified memory"
+            add_system_section(f"[{label}/{entry.type.value}] {entry.name}: {entry.content}")
         if self.optimize:
             for rel in changed_files or []:
                 path = self.workspace_root / rel
-                if not path.resolve().is_relative_to(self.workspace_root):
-                    continue
-                snippet = self.fragment_cache.get(path)
-                if snippet is not None:
-                    snippets.append(f"### {rel}\n{snippet}")
+                if path.resolve().is_relative_to(self.workspace_root):
+                    snippet = self.fragment_cache.get(path)
+                    if snippet is not None:
+                        add_system_section(f"Source snippet {rel}:\n{snippet}")
 
-        system = _system_prompt(
-            tool_specs=tool_specs,
-            memory=loaded_memory,
-            requirement=requirement,
-            skill_hints=skill_hints or [],
-            failure_evidence=failure_evidence or [],
-            snippets=snippets,
-        )
-        system_msg = Message(role="system", content=system, message_id="system")
-        projected, source_ids, truncated_ids = _project_history(
-            history,
-            budget - _estimate_tokens(system),
-            summarize=self.optimize,
-        )
-        messages = [system_msg, *projected]
-        estimated = sum(_estimate_tokens(message.content) for message in messages)
-        for message in messages:
-            if message.tool_calls:
-                estimated += _estimate_tokens(json.dumps([tc.model_dump() for tc in message.tool_calls]))
+        projected = [message for index in sorted(selected) for message in selected[index]]
+        kept_ids = {message.message_id for message in projected if message.message_id}
         return AssembledContext(
-            messages=messages,
-            system_prompt=system,
-            estimated_tokens=estimated,
-            token_estimate_is_approximate=approximate,
-            source_message_ids=source_ids,
-            truncated_message_ids=truncated_ids,
+            messages=[system_msg, *projected, *mode],
+            system_prompt=system_msg.content,
+            estimated_tokens=used,
+            token_estimate_is_approximate=True,
+            source_message_ids=[message.message_id for message in projected if message.message_id],
+            truncated_message_ids=[
+                message.message_id for message in history
+                if message.message_id and (message.message_id not in kept_ids or message.message_id in shortened)
+            ],
+            input_budget=budget,
         )
 
 
-def mark_truncated_observation(text: str, *, limit: int = 4000) -> str:
-    if len(text) <= limit:
-        return text
-    if "artifacts=" in text or "see artifact" in text:
-        return text[: limit - 40] + "\n...[truncated; see artifact_refs]...\n"
-    return text[: limit - 40] + "\n...[truncated; artifact_pending]...\n"
+_LOG_LABEL = "\nLog references: "
 
 
-def _project_history(
-    history: list[Message],
-    budget_tokens: int,
-    *,
-    summarize: bool = True,
-) -> tuple[list[Message], list[str], list[str]]:
-    """Keep newest messages; never split assistant tool_calls from their tool results."""
-    if budget_tokens <= 0:
-        return [], [], [m.message_id for m in history if m.message_id]
-
-    pairs = _group_messages(history)
-    selected_rev: list[list[Message]] = []
-    used = 0
-    truncated: list[str] = []
-    for group in reversed(pairs):
-        cost = sum(_message_cost(message) for message in group)
-        if selected_rev and used + cost > budget_tokens:
-            for message in group:
-                if message.message_id:
-                    truncated.append(message.message_id)
-            continue
-        selected_rev.append(group)
-        used += cost
-    selected = [message for group in reversed(selected_rev) for message in group]
-    # If still over budget, summarize oldest kept user/assistant text while preserving tool pairs.
-    if summarize and used > budget_tokens and selected:
-        selected, more_truncated = _summarize_oldest(selected, budget_tokens)
-        truncated.extend(more_truncated)
-    source_ids = [message.message_id for message in selected if message.message_id]
-    return selected, source_ids, truncated
+def mark_truncated_observation(text: str, *, references: list[str] | None = None, limit: int = 4000) -> str:
+    suffix = _LOG_LABEL + ", ".join(references) if references else ""
+    return preview_text(text, max(0, limit - len(suffix))) + suffix
 
 
-def _group_messages(history: list[Message]) -> list[list[Message]]:
+def _shorten_tool(message: Message) -> Message:
+    if message.role != "tool" or len(message.content) <= 1000:
+        return message
+    body, separator, refs = message.content.rpartition(_LOG_LABEL)
+    content = mark_truncated_observation(body, references=refs.split(", "), limit=1000) if separator else preview_text(message.content, 1000)
+    return message.model_copy(update={"content": content})
+
+
+def _recent_user_ids(history: list[Message], ingested: list[str]) -> set[int]:
+    recent = [message for message in history if message.role == "user"]
+    injected = set(ingested)
+    primary = next((message for message in reversed(recent) if message.message_id in injected), None)
+    return {id(message) for message in [*recent[-1:], primary] if message is not None}
+
+
+def _group_messages(history: list[Message], folded: set[str]) -> list[list[Message]]:
     groups: list[list[Message]] = []
     index = 0
     while index < len(history):
         message = history[index]
-        if message.role == "assistant" and message.tool_calls:
-            group = [message]
-            needed = {
-                (tc.provider_call_id or tc.call_id)
-                for tc in message.tool_calls
-                if (tc.provider_call_id or tc.call_id)
-            }
-            index += 1
-            while index < len(history) and needed:
-                nxt = history[index]
-                if nxt.role == "tool" and nxt.provider_call_id in needed:
-                    group.append(nxt)
-                    needed.discard(nxt.provider_call_id)
-                    index += 1
-                    continue
-                break
-            groups.append(group)
-            continue
-        groups.append([message])
         index += 1
+        if message.role == "tool" or message.message_id in folded:
+            continue
+        if message.role != "assistant" or not message.tool_calls:
+            groups.append([message])
+            continue
+        needed = {call.provider_call_id or call.call_id for call in message.tool_calls}
+        group = [message]
+        while index < len(history) and needed:
+            next_message = history[index]
+            if next_message.role != "tool" or next_message.provider_call_id not in needed:
+                break
+            group.append(next_message)
+            needed.remove(next_message.provider_call_id)
+            index += 1
+        if not needed:
+            groups.append(group)
     return groups
 
 
-def _summarize_oldest(
-    messages: list[Message],
-    budget_tokens: int,
-) -> tuple[list[Message], list[str]]:
-    truncated_ids: list[str] = []
-    working = list(messages)
-    while working and sum(_message_cost(m) for m in working) > budget_tokens:
-        group = _group_messages(working)[0]
-        if any(message.role == "tool" or (message.role == "assistant" and message.tool_calls) for message in group):
-            # Keep tool pairs intact; drop whole oldest non-tool group if possible.
-            non_tool_groups = [
-                g
-                for g in _group_messages(working)
-                if not any(m.role == "tool" or (m.role == "assistant" and m.tool_calls) for m in g)
-            ]
-            if non_tool_groups:
-                drop = non_tool_groups[0]
-                source_ids = [m.message_id for m in drop if m.message_id]
-                summary = Message(
-                    role="user",
-                    content=(
-                        "[history_summary] "
-                        + " | ".join((m.content or "")[:120] for m in drop)
-                        + f" (source_message_ids={','.join(source_ids)})"
-                    ),
-                    message_id=f"summary-{source_ids[0] if source_ids else 'x'}",
-                )
-                truncated_ids.extend(source_ids)
-                # Replace dropped messages with summary.
-                drop_ids = {id(m) for m in drop}
-                working = [summary] + [m for m in working if id(m) not in drop_ids]
-                continue
-        # Fallback: drop oldest group entirely but record ids.
-        truncated_ids.extend(m.message_id for m in group if m.message_id)
-        drop_ids = {id(m) for m in group}
-        working = [m for m in working if id(m) not in drop_ids]
-    return working, truncated_ids
+def _json(value) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
-def _message_cost(message: Message) -> int:
-    cost = _estimate_tokens(message.content or "")
-    if message.tool_calls:
-        cost += _estimate_tokens(json.dumps([tc.model_dump() for tc in message.tool_calls], default=str))
-    return cost
+def _messages_cost(messages: list[Message]) -> int:
+    return sum(4 + _estimate(_json(message)) for message in messages_to_openai(messages))
 
 
-def _estimate_tokens(text: str) -> int:
-    # Rough heuristic when provider usage is unavailable.
-    return max(1, (len(text) + 3) // 4) if text else 0
-
-
-def _system_prompt(
-    *,
-    tool_specs: list[dict],
-    memory: LoadedMemories,
-    requirement: str,
-    skill_hints: list[str],
-    failure_evidence: list[str],
-    snippets: list[str],
-) -> str:
-    memory_lines: list[str] = []
-    for entry in memory.entries:
-        status = getattr(entry, "verification_status", "unverified")
-        confirmed = getattr(entry, "user_confirmed", False)
-        if status == "unverified" and not confirmed:
-            memory_lines.append(
-                f"[unverified memory/{entry.type.value}] {entry.name}: {entry.content}"
-            )
-        else:
-            memory_lines.append(f"[memory/{entry.type.value}] {entry.name}: {entry.content}")
-    skills = "\n".join(skill_hints) if skill_hints else "(none)"
-    failures = "\n".join(failure_evidence) if failure_evidence else "(none)"
-    code = "\n\n".join(snippets) if snippets else "(none)"
-    return (
-        "You are review-agent, a local coding harness agent.\n"
-        "Use native tools when available. Prefer small verified steps.\n"
-        "Unverified memories are hints, not project rules.\n"
-        f"Current requirement:\n{requirement}\n\n"
-        f"Available tools:\n{json.dumps(tool_specs, ensure_ascii=False, indent=2)}\n\n"
-        f"Memory index:\n{memory.index_markdown or '(empty)'}\n\n"
-        f"Relevant memories:\n{chr(10).join(memory_lines) or '(none)'}\n\n"
-        f"Skill hints:\n{skills}\n\n"
-        f"Failure / diff evidence:\n{failures}\n\n"
-        f"Source snippets:\n{code}"
-    )
+def _estimate(text: str) -> int:
+    # Provider tokenizers differ. Estimate the serialized UTF-8 request and account for message framing.
+    return (len(text.encode("utf-8")) + 2) // 3

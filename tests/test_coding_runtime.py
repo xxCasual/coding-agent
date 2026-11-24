@@ -264,7 +264,7 @@ def test_fragment_cache_refreshes_after_file_change(tmp_path: Path) -> None:
 
 
 def test_context_keeps_tool_pairs_when_compressing(tmp_path: Path) -> None:
-    assembler = ContextAssembler(tmp_path, reserve_output_tokens=10, default_window_tokens=80)
+    assembler = ContextAssembler(tmp_path, reserve_output_tokens=60, default_window_tokens=550)
     assistant = Message(
         role="assistant",
         content="",

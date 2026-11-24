@@ -9,6 +9,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from review_agent.command_output import preview_text
 from review_agent.config import Settings, get_settings
 from review_agent.harness.models import (
     RegisteredTool,
@@ -17,6 +18,7 @@ from review_agent.harness.models import (
     ToolRisk,
     ToolSpec,
 )
+from review_agent.harness.run_logs import read_run_log
 from review_agent.harness.tool_params import (
     ApplyPatchParams,
     DelegateReviewParams,
@@ -26,6 +28,7 @@ from review_agent.harness.tool_params import (
     LoadSkillParams,
     PythonAstSummaryParams,
     ReadFileParams,
+    ReadRunLogParams,
     ReadSkillResourceParams,
     ReviewPrParams,
     RunCommandParams,
@@ -269,6 +272,14 @@ def build_default_tool_registry(
             ReplayCategory.REPEATABLE_READ,
             ReadFileParams,
             _read_file(workspace),
+        ),
+        _tool(
+            "read_run_log",
+            "Read up to 100 numbered lines from a log reference returned earlier in this run.",
+            ToolRisk.READ_ONLY,
+            ReplayCategory.REPEATABLE_READ,
+            ReadRunLogParams,
+            _read_run_log(exec_engine),
         ),
         _tool(
             "search_text",
@@ -694,6 +705,20 @@ def _read_file(workspace: Path):
     return handler
 
 
+def _read_run_log(executor: Executor):
+    def handler(arguments: dict[str, Any]) -> ToolResult:
+        reference = arguments["reference"]
+        first = arguments["start_line"]
+        last = arguments.get("end_line") or first + 99
+        lines = read_run_log(executor.artifact_root, reference, first, last)
+        if lines is None:
+            return ToolResult(success=False, summary="Log reference unavailable for this run.",
+                              error_code="invalid_arguments")
+        return ToolResult(success=True, summary=f"Log {reference}, lines {first}–{last}.", stdout=lines)
+
+    return handler
+
+
 def _search_text(workspace: Path, runner: CommandRunner, ctx: ExecutionContext):
     def handler(arguments: dict[str, Any]) -> ToolResult:
         query = str(arguments["query"])
@@ -1067,9 +1092,7 @@ def _skip_path(path: Path) -> bool:
 
 
 def _truncate(text: str, limit: int = MAX_OUTPUT_CHARS) -> str:
-    if len(text) <= limit:
-        return text
-    return text[:limit] + "\n...[truncated; see artifact]...\n"
+    return preview_text(text, limit)
 
 
 def _is_relative_to(path: Path, root: Path) -> bool:

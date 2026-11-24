@@ -53,6 +53,18 @@ class SearchTextParams(_StrictModel):
         return value
 
 
+class ReadRunLogParams(_StrictModel):
+    reference: str = Field(min_length=1, max_length=200)
+    start_line: int = Field(default=1, ge=1)
+    end_line: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def bounded_range(self) -> ReadRunLogParams:
+        if self.end_line is not None and not self.start_line <= self.end_line < self.start_line + 100:
+            raise ValueError("Each read may request up to 100 lines.")
+        return self
+
+
 class GitStatusParams(_StrictModel):
     pass
 

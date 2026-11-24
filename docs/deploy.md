@@ -43,7 +43,8 @@ export PYTHONPATH=src
 - `REVIEW_AGENT_EXECUTOR_BACKEND=host` — 仅本机开发
 - `REVIEW_AGENT_APPROVAL_MODE=confirm|auto` — 默认 `confirm`：写操作需 Web「允许」或 `POST /api/approvals/{id}/decision`。`auto` 仅用于脚本化实验，Compose 一键 Demo 保持 confirm
 - `REVIEW_AGENT_SKILLS_ENABLED=true|false` — baseline 评测为 false
-- `REVIEW_AGENT_CONTEXT_OPTIMIZATION=true|false` — baseline 评测为 false
+- `REVIEW_AGENT_CONTEXT_OPTIMIZATION=true|false` — 控制旧工具结果和历史修复摘要的压缩。同一组对照使用相同配置。两种配置都执行请求预算检查。
+- `REVIEW_AGENT_CONTEXT_WINDOW_TOKENS` / `REVIEW_AGENT_CONTEXT_RESERVE_OUTPUT_TOKENS` — 声明模型窗口与输出预留。请求估算包含模式、消息和工具 schema。当前需求和最新用户约束超出可用输入时，run 返回 `context_budget`。
 - `REVIEW_AGENT_MCP_SERVERS` — JSON 数组；空则不拉起 MCP 进程
 - `REVIEW_AGENT_CONTRACT_ROOT` — 契约样例目录，例如 `examples/contracts`
 

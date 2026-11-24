@@ -17,10 +17,13 @@ except ImportError:  # pragma: no cover - version skew
     interrupt = None
 
 from review_agent.config import Settings
+from review_agent.command_output import preview_text
 from review_agent.db.codec import call_hash
 from review_agent.harness.acceptance import AcceptanceGate
 from review_agent.harness.approval import ApprovalDecision, ApprovalPolicy
-from review_agent.harness.context import ContextAssembler, FragmentCache, mark_truncated_observation
+from review_agent.harness.context import (
+    ContextAssembler, ContextBudgetExceeded, FragmentCache, mark_truncated_observation,
+)
 from review_agent.harness.memory import AgentMemory
 from review_agent.harness.memory.models import LoadedMemories
 from review_agent.harness.models import (
@@ -37,6 +40,7 @@ from review_agent.harness.models import (
     VerificationStatus,
 )
 from review_agent.harness.task_store import ApprovalRecord, ArtifactRecord, TaskStore
+from review_agent.harness.run_logs import log_references, store_observation
 from review_agent.harness.tools import ToolRegistry
 from review_agent.harness.workspace_revision import compute_workspace_revision
 from review_agent.run_trace import span, tool_progress
@@ -44,6 +48,15 @@ from review_agent.run_trace import span, tool_progress
 Approver = Callable[[ApprovalRequest], bool]
 EventSink = Callable[[AgentEvent], None]
 AsyncModelComplete = Callable[..., Awaitable[Any]]
+
+
+class RepairAttempt(TypedDict):
+    round: int
+    workspace_revision: str
+    files: list[str]
+    failure: str
+    log_refs: list[str]
+    message_id: str
 
 
 class CodingGraphState(TypedDict, total=False):
@@ -63,6 +76,8 @@ class CodingGraphState(TypedDict, total=False):
     verification_status: str
     changed_files: list[str]
     failure_evidence: list[str]
+    repair_history: list[RepairAttempt]
+    repair_changed_files: list[str]
     loaded_memory_count: int
     done: bool
     cursor_node: str
@@ -238,30 +253,11 @@ class CodingGraphApp:
 
         history = deps.store.list_messages(session_id)
         loaded = deps.memory.load_for_turn(state["requirement"])
-        tool_specs = [
-            {
-                "name": spec.name,
-                "description": spec.description,
-                "risk": spec.risk.value,
-                "replay_category": spec.replay_category.value,
-                "input_schema": spec.input_schema,
-            }
-            for spec in deps.tool_registry.specs()
-        ]
+        tool_specs = deps.tool_registry.specs()
         try:
             profile = deps.settings.get_model_profile(state.get("profile_id") or deps.profile_id)
         except KeyError:
             profile = None
-        assembled = deps.context_assembler.assemble(
-            history=history,
-            requirement=state["requirement"],
-            loaded_memory=loaded if isinstance(loaded, LoadedMemories) else LoadedMemories("", []),
-            tool_specs=tool_specs,
-            profile=profile,
-            skill_hints=_skill_hint_lines(deps),
-            failure_evidence=list(state.get("failure_evidence") or []),
-            changed_files=list(state.get("changed_files") or []),
-        )
         mode_instruction = (
             f"Task mode is frozen as {run.task_mode}. Source: "
             + json.dumps(run.workspace_snapshot or {}, ensure_ascii=False)
@@ -300,9 +296,38 @@ class CodingGraphApp:
                 + f". For delegate_review use run_id={run.run_id} and the current workspace revision."
             )
         try:
+            older_repairs = state.get("repair_history", [])[:-1]
+            recent_evidence = state.get("failure_evidence", [])
+            if deps.context_assembler.optimize:
+                summarized = {item["failure"] for item in state.get("repair_history", [])}
+                recent_evidence = [item for item in recent_evidence if item not in summarized]
+            with span("context.assemble") as observation:
+                assembled = deps.context_assembler.assemble(
+                    history=history,
+                    requirement=state["requirement"],
+                    loaded_memory=loaded if isinstance(loaded, LoadedMemories) else LoadedMemories("", []),
+                    tool_specs=tool_specs,
+                    profile=profile,
+                    skill_hints=_skill_hint_lines(deps),
+                    failure_evidence=recent_evidence,
+                    changed_files=state.get("changed_files", []),
+                    mode_instruction=mode_instruction,
+                    user_message_ids=state.get("ingested_message_ids", []),
+                    folded_message_ids=[item["message_id"] for item in older_repairs],
+                    repair_history=[_repair_summary(item) for item in older_repairs],
+                )
+                if observation is not None:
+                    observation.update(estimated_input_tokens=assembled.estimated_tokens,
+                                       input_budget=assembled.input_budget,
+                                       omitted_messages=len(assembled.truncated_message_ids))
+        except ContextBudgetExceeded as exc:
+            message = str(exc)
+            deps.store.update_run(run_id, status=RunStatus.FAILED)
+            _emit(deps, run_id, "run.failed", message, payload={"error_code": "context_budget"})
+            return {"done": True, "final_message": message, "phase": "done"}
+        try:
             turn = await deps.model_complete(
-                [*assembled.messages, Message(role="system", content=mode_instruction, run_id=run_id)],
-                tools=deps.tool_registry.specs(),
+                assembled.messages, tools=tool_specs,
                 profile_id=state.get("profile_id") or deps.profile_id,
             )
         except TimeoutError:
@@ -311,7 +336,7 @@ class CodingGraphApp:
             _graph_interrupt({"reason": "model_timeout", "run_id": run_id})
             turn = await deps.model_complete(
                 assembled.messages,
-                tools=deps.tool_registry.specs(),
+                tools=tool_specs,
                 profile_id=state.get("profile_id") or deps.profile_id,
             )
         except asyncio.CancelledError:
@@ -579,10 +604,13 @@ class CodingGraphApp:
         _persist_tool_result(deps, state, tool_call, result)
 
         changed = list(state.get("changed_files") or [])
+        round_files = list(state.get("repair_changed_files") or [])
         for path in result.changed_files:
             if path not in changed:
                 changed.append(path)
             deps.fragment_cache.invalidate(deps.workspace_root / path)
+            if path not in round_files:
+                round_files.append(path)
         failure_evidence = list(state.get("failure_evidence") or [])
         if not result.success:
             failure_evidence.append(result.summary[:300])
@@ -595,6 +623,7 @@ class CodingGraphApp:
             "phase": phase,
             "changed_files": changed,
             "failure_evidence": failure_evidence[-8:],
+            "repair_changed_files": round_files,
             "workspace_revision": compute_workspace_revision(deps.workspace_root),
         }
 
@@ -692,15 +721,24 @@ class CodingGraphApp:
                 "repair_rounds": repair_rounds,
             }
 
-        evidence = list(state.get("failure_evidence") or [])
-        evidence.extend(outcome.details)
+        failure = preview_text("\n".join(outcome.details), 700)
+        log_refs = log_references(_artifact_root(deps), outcome.record.evidence_refs)
+        message_id = str(uuid.uuid4())
+        attempt: RepairAttempt = {
+            "round": repair_rounds + 1,
+            "workspace_revision": outcome.record.workspace_revision or "",
+            "files": state.get("repair_changed_files", [])[:24],
+            "failure": failure,
+            "log_refs": log_refs[-4:],
+            "message_id": message_id,
+        }
         repair_msg = Message(
             role="user",
             content=(
                 "Acceptance checks failed. Continue fixing; do not claim success until checks pass.\n"
-                + "\n".join(outcome.details)
+                + _repair_summary(attempt)
             ),
-            message_id=str(uuid.uuid4()),
+            message_id=message_id,
             session_id=state["session_id"],
             run_id=run_id,
         )
@@ -711,7 +749,9 @@ class CodingGraphApp:
             "done": False,
             "phase": "model",
             "repair_rounds": repair_rounds + 1,
-            "failure_evidence": evidence[-12:],
+            "failure_evidence": [*state.get("failure_evidence", [])[-7:], failure],
+            "repair_history": [*state.get("repair_history", [])[-7:], attempt],
+            "repair_changed_files": [],
             "verification_status": status.value,
             "final_message": "",
         }
@@ -790,6 +830,8 @@ async def run_coding_graph(
         "verification_status": "",
         "changed_files": [],
         "failure_evidence": [],
+        "repair_history": [],
+        "repair_changed_files": [],
         "loaded_memory_count": 0,
         "done": False,
     }
@@ -1124,6 +1166,20 @@ def _tool_call_from_dict(raw: dict[str, Any]) -> ToolCall:
     )
 
 
+def _artifact_root(deps: CodingDeps):
+    return deps.executor.artifact_root if deps.executor is not None else None
+
+
+def _repair_summary(attempt: RepairAttempt) -> str:
+    files = ", ".join(attempt["files"]) or "(no tracked tool edits)"
+    logs = ", ".join(attempt["log_refs"]) or "(none)"
+    return (
+        f"Round {attempt['round']} at {attempt['workspace_revision']}\n"
+        f"Files edited: {files}\nFailure: {attempt['failure']}\n"
+        f"Log references: {logs}\nAvoid repeating the same edits without new evidence."
+    )
+
+
 def _persist_tool_result(
     deps: CodingDeps,
     state: CodingGraphState,
@@ -1136,11 +1192,13 @@ def _persist_tool_result(
     meta = {}
     if deps.execution_context is not None:
         meta = dict(getattr(deps.execution_context, "last_execution_meta", {}) or {})
+    output = result.observation()
+    root = _artifact_root(deps)
+    references = log_references(root, result.artifact_refs)
+    if len(output) > 4000 and not references and root is not None:
+        references = [store_observation(root, tool_call.call_id, output)]
+    observation = mark_truncated_observation(output, references=references)
     deps.store.complete_tool_execution(tool_call.call_id, result, execution_meta=meta or None)
-    artifact_note = ""
-    if result.artifact_refs:
-        artifact_note = " artifacts=" + ",".join(result.artifact_refs)
-    observation = mark_truncated_observation(result.observation() + artifact_note)
     provider_id = tool_call.provider_call_id or tool_call.call_id
     deps.store.append_message(
         Message(
