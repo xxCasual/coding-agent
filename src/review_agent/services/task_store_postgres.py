@@ -875,8 +875,8 @@ def _approval_record(row: ApprovalRow) -> ApprovalRecord:
         patch_hash=row.patch_hash,
         call_id=row.call_id,
         decision=row.decision,
-        created_at=iso(row.created_at),
-        decided_at=iso(row.decided_at) if row.decided_at else None,
+        created_at=iso(row.created_at, timespec="microseconds"),
+        decided_at=iso(row.decided_at, timespec="microseconds") if row.decided_at else None,
     )
 
 

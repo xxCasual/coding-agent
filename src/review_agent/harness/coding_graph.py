@@ -17,6 +17,7 @@ except ImportError:  # pragma: no cover - version skew
     interrupt = None
 
 from review_agent.config import Settings
+from review_agent.db.codec import call_hash
 from review_agent.harness.acceptance import AcceptanceGate
 from review_agent.harness.approval import ApprovalDecision, ApprovalPolicy
 from review_agent.harness.context import ContextAssembler, FragmentCache, mark_truncated_observation
@@ -38,6 +39,7 @@ from review_agent.harness.models import (
 from review_agent.harness.task_store import ApprovalRecord, ArtifactRecord, TaskStore
 from review_agent.harness.tools import ToolRegistry
 from review_agent.harness.workspace_revision import compute_workspace_revision
+from review_agent.run_trace import span, tool_progress
 
 Approver = Callable[[ApprovalRequest], bool]
 EventSink = Callable[[AgentEvent], None]
@@ -518,7 +520,22 @@ class CodingGraphApp:
 
         tool_call = _tool_call_from_dict(pending_tools[cursor])
         _emit(deps, run_id, "tool.started", f"Starting {tool_call.name}", tool_call=tool_call)
-        result, approval_request = await _execute_one_tool(deps, tool_call, run_id=run_id)
+        registered = deps.tool_registry.get(tool_call.name)
+        with span("tool", tool_name=tool_call.name if registered else "unknown") as observation:
+            if observation is not None:
+                tool_progress(
+                    observation, call_id=tool_call.call_id or "", fingerprint=call_hash(tool_call),
+                    revision=compute_workspace_revision(deps.workspace_root),
+                )
+            result, approval_request = await _execute_one_tool(deps, tool_call, run_id=run_id)
+            if observation is not None and not result.success:
+                code = result.error_code
+                status = {
+                    "approval_pending": "waiting_approval", "approval_blocked": "approval_blocked",
+                    "approval_rejected": "approval_rejected", "cancelled": "cancelled",
+                    "timeout": "timed_out",
+                }.get(code, "error")
+                observation.update(status=status, error_code=code)
         if result.error_code == "approval_pending":
             return {
                 "phase": "waiting_approval",
@@ -588,7 +605,12 @@ class CodingGraphApp:
         assert run is not None
         if run.task_mode != "develop":
             return await _finish_read_only(deps, state, run)
-        outcome = deps.acceptance_gate.evaluate(run.acceptance)
+        with span("verification", repair_round=int(state.get("repair_rounds") or 0)) as observation:
+            outcome = deps.acceptance_gate.evaluate(run.acceptance)
+            if observation is not None:
+                observation.update(status=outcome.record.status.value,
+                                   workspace_revision=outcome.record.workspace_revision,
+                                   exit_code=outcome.record.exit_code)
         status = outcome.record.status
         _emit(
             deps,
@@ -683,7 +705,8 @@ class CodingGraphApp:
             run_id=run_id,
         )
         deps.store.append_message(repair_msg)
-        _emit(deps, run_id, "verification.repair", f"Starting repair round {repair_rounds + 1}")
+        with span("verification.repair", repair_round=repair_rounds + 1):
+            _emit(deps, run_id, "verification.repair", f"Starting repair round {repair_rounds + 1}")
         return {
             "done": False,
             "phase": "model",

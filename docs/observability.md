@@ -1,0 +1,36 @@
+# Coding run traces
+
+Set `REVIEW_AGENT_TRACING_ENABLED=true` in the environment of the API and the worker. Each completed attempt stores a metadata-only trace in the configured data root under `traces/<run_id>/`. Attempts share a trace ID and appear under one run, including attempts made after an approval or worker restart.
+
+```bash
+uv run review-agent trace RUN_ID --out run-trace.json
+uv run review-agent trace RUN_ID --langfuse
+```
+
+The first command keeps the JSON local. The second publishes the recorded spans to the configured Langfuse project via its OTLP/HTTP endpoint. Set `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` before publishing. For a self-hosted instance, use its base URL without an API path. The application records the coding session ID and mode. Set `REVIEW_AGENT_TRACE_USER_ID` for a pseudonymous user identifier.
+
+The trace contains model turns, tool calls, workspace reconciliation, approval waits, verification commands, repair rounds and Reviewer execution. It records timings, version fingerprints, error codes and known token usage. Source code, prompts, output, arguments and workspace paths stay out of the trace. Configure `REVIEW_AGENT_PRICE_CURRENCY` when configuring model unit prices. A priced model call appears as Langfuse cost only when its configured unit price is in USD.
+
+The summary includes elapsed time, active attempt time, approval wait, per-span duration percentiles, tool failure rate, and known token and estimated cost totals with their coverage. Tool approvals and cancellations sit outside the failure-rate denominator. Three equivalent tool calls on the same workspace version within an attempt are a diagnostic signal to inspect for lack of progress.
+
+## Local Langfuse
+
+The optional overlay runs the upstream development stack under a separate Compose project. It exposes the web UI on loopback, with PostgreSQL, Redis, ClickHouse and MinIO on the Compose network.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/langfuse/langfuse/973c985d543ae42533cbd2618aea6fdd0d2132b6/docker-compose.yml \
+  -o /tmp/coding-langfuse-upstream.yaml
+docker compose -p coding-langfuse -f /tmp/coding-langfuse-upstream.yaml -f compose.langfuse.yaml \
+  up -d langfuse-web langfuse-worker
+```
+
+Before starting the stack, set the deployment secrets listed by the upstream guide, using a dedicated environment file with `--env-file` when needed. Use the web UI at `http://127.0.0.1:3000` to create a project and API keys. The default uses port 3000. If you set `CODING_LANGFUSE_PORT`, set `NEXTAUTH_URL` and `LANGFUSE_BASE_URL` to the same address. [Upstream Compose guide](https://langfuse.com/self-hosting/deployment/docker-compose)
+
+## Reproduce a repair trace
+
+```bash
+uv run --extra dev python scripts/fake-model-smoke.py --trace-out /tmp/coding-repair.json
+uv run --extra dev python scripts/fake-model-smoke.py --langfuse
+```
+
+The scripted demonstration first triggers a failing pytest check. The Agent enters the repair loop, applies its patch, runs the check again and publishes the resulting patch. It uses a scripted model and runs real pytest.

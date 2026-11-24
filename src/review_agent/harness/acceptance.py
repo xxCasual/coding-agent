@@ -7,6 +7,7 @@ from pathlib import Path
 from review_agent.harness.models import VerificationRecord, VerificationStatus
 from review_agent.harness.task_store import AcceptanceSpec
 from review_agent.harness.workspace_revision import compute_workspace_revision
+from review_agent.run_trace import span
 from review_agent.services.command_runner import CommandRunner
 from review_agent.services.executor import Executor
 
@@ -68,15 +69,19 @@ class AcceptanceGate:
         for index, argv in enumerate(spec.checks):
             last_command = " ".join(argv)
             call_id = f"accept-{self.run_id or 'local'}-{index}"
-            result = self._runner.run(
-                argv,
-                cwd=self.workspace_root,
-                timeout=self.command_timeout,
-                run_id=self.run_id,
-                call_id=call_id,
-                env=env,
-                workspace_revision=revision,
-            )
+            with span("verification.command", check_index=index) as observation:
+                result = self._runner.run(
+                    argv,
+                    cwd=self.workspace_root,
+                    timeout=self.command_timeout,
+                    run_id=self.run_id,
+                    call_id=call_id,
+                    env=env,
+                    workspace_revision=revision,
+                )
+                if observation is not None:
+                    observation.update(status="ok" if result.success else "failed",
+                                       exit_code=result.returncode, workspace_revision=revision)
             last_exit = result.returncode
             handle = self._runner.executor.get(call_id)
             if handle and handle.stdout_path:

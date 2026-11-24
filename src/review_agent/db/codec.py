@@ -22,9 +22,9 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def iso(dt: datetime | None = None) -> str:
+def iso(dt: datetime | None = None, *, timespec: str = "seconds") -> str:
     value = dt or utcnow()
-    return value.isoformat(timespec="seconds")
+    return value.isoformat(timespec=timespec)
 
 
 def parse_dt(value: str | datetime) -> datetime:

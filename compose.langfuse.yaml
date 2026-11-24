@@ -1,0 +1,21 @@
+# Overlay for the upstream Langfuse Docker Compose file. See docs/observability.md.
+services:
+  langfuse-web:
+    restart: "no"
+    ports: !override
+      - "127.0.0.1:${CODING_LANGFUSE_PORT:-3000}:3000"
+  langfuse-worker:
+    restart: "no"
+    ports: !reset []
+  clickhouse:
+    restart: "no"
+    ports: !reset []
+  minio:
+    restart: "no"
+    ports: !reset []
+  postgres:
+    restart: "no"
+    ports: !reset []
+  redis:
+    restart: "no"
+    ports: !reset []

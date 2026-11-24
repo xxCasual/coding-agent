@@ -144,6 +144,7 @@ conda run -n review-agent python -c "from review_agent.demo import write_demo_re
 | --- | --- |
 | [docs/deploy.md](docs/deploy.md) | conda / Compose、登记、迁移、取消与停止 |
 | [docs/architecture.md](docs/architecture.md) | 系统关系、Skill/MCP/Reviewer、恢复核对 |
+| [docs/observability.md](docs/observability.md) | 按 run 查看模型与工具耗时、审批等待和用量，导出至 Langfuse |
 | [docs/fullstack-validation.md](docs/fullstack-validation.md) | 最新实库/完整链路、局部修复、真实接口与规划、费用 |
 | [docs/r4-followup-evidence.md](docs/r4-followup-evidence.md) | 最新四场景与 Reviewer 单变量小样本、费用及限制 |
 | [docs/eval-report.md](docs/eval-report.md) | 正式评测口径与精简 n=16（24×3 未跑） |

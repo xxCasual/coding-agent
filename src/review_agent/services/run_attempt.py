@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 from review_agent.errors import InvalidWorkspaceError, RunLeaseHeldError, RunLockHeldError, TaskNotFoundError
 from review_agent.harness.models import ACTIVE_RUN_STATUSES, AgentEvent, AgentFinal, RunStatus
 from review_agent.harness.runtime import AgentRuntime
+from review_agent.run_trace import record_approvals, record_attempt, span
 from review_agent.services.orphans import stop_orphans
 from review_agent.services.recovery import ReconcileDecision, mark_needs_attention, reconcile_run
 from review_agent.services.run_lock import RunLockHeld, run_file_lock
@@ -28,6 +29,7 @@ def execute_run_attempt(
     run = service.store.get_run(run_id)
     if run is None:
         raise TaskNotFoundError(f"unknown run: {run_id}", public_message="Run not found.")
+    resumed = run.status != RunStatus.QUEUED
     session = service.store.get_session(run.session_id)
     if session is None:
         raise TaskNotFoundError(f"unknown session: {run.session_id}", public_message="Session not found.")
@@ -90,9 +92,11 @@ def execute_run_attempt(
             profile_id=run.profile_id,
             checkpointer=service._memory_checkpointer,
         )
-        prepared = runtime.attach_or_prepare_workspace(run_id)
-        records = service.store.list_tool_executions(run_id)
-        orphan = stop_orphans(executor=runtime.executor, records=records, workspace=prepared)
+        with span("workspace.prepare"):
+            prepared = runtime.attach_or_prepare_workspace(run_id)
+        with span("workspace.orphans"):
+            records = service.store.list_tool_executions(run_id)
+            orphan = stop_orphans(executor=runtime.executor, records=records, workspace=prepared)
         if orphan.has_unknown:
             mark_needs_attention(
                 service.store,
@@ -110,7 +114,13 @@ def execute_run_attempt(
                 run_status=RunStatus.NEEDS_ATTENTION.value,
             )
         if prepared is not None:
-            decision = reconcile_run(store=service.store, workspace_root=prepared.source_root, run_id=run_id)
+            with span("workspace.reconcile") as observation:
+                decision = reconcile_run(
+                    store=service.store, workspace_root=prepared.source_root, run_id=run_id,
+                )
+                if observation is not None:
+                    observation.update(status=decision.status, reused=len(decision.reused),
+                                       reconciled=len(decision.reconciled))
             if decision.status == "needs_attention":
                 mark_needs_attention(service.store, run_id, decision)
                 return AgentFinal(
@@ -156,18 +166,38 @@ def execute_run_attempt(
         finally:
             stop_heartbeat.set()
             service._live_runtimes.pop(run_id, None)
-        service._register_run_artifacts(run_id)
+        with span("delivery.register"):
+            service._register_run_artifacts(run_id)
         return result
+
+    def _traced_execute() -> AgentFinal:
+        with record_attempt(service.settings, run, resumed=resumed) as observation:
+            try:
+                result = _execute()
+                if observation is not None:
+                    observation["status"] = result.run_status or "unknown"
+                return result
+            finally:
+                if observation is not None:
+                    requested = {
+                        event.tool_call.call_id for event in service.store.list_events(run_id)
+                        if event.type == "approval.requested" and event.tool_call is not None
+                    }
+                    if requested:
+                        record_approvals([
+                            item for item in service.store.list_approvals(run_id)
+                            if item.call_id in requested
+                        ])
 
     try:
         if owner_id:
             try:
                 with run_file_lock(service.workspace_manager.data_root, run_id):
-                    return _execute()
+                    return _traced_execute()
             except RunLockHeld as exc:
                 service.store.release_run(run_id, owner_id)
                 raise RunLockHeldError(str(exc)) from exc
-        return _execute()
+        return _traced_execute()
     finally:
         stop_heartbeat.set()
         if owner_id:

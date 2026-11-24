@@ -23,6 +23,7 @@ from review_agent.harness.models import TaskMode
 from review_agent.harness.workspace_revision import compute_workspace_revision
 from review_agent.harness.skills import SkillLoader, parse_extra_roots
 from review_agent.harness.mcp import McpSessionManager
+from review_agent.run_trace import span
 from review_agent.services.executor import Executor
 from review_agent.services.workspace_manager import RunWorkspace, WorkspaceManager, WorkspaceError
 
@@ -329,7 +330,7 @@ class AgentRuntime:
             skill_loader = self.skill_loader if run.task_mode == "develop" else None
             self.execution_context.run_id = run_id
 
-        async def model_complete(messages, tools=None, profile_id=None):
+        async def complete_with_cancel(messages, tools, profile_id):
             task = asyncio.create_task(
                 self.model_client.complete(
                     messages,
@@ -350,6 +351,30 @@ class AgentRuntime:
                 if done:
                     break
             return await task
+
+        async def model_complete(messages, tools=None, profile_id=None):
+            selected_profile = profile_id or run.profile_id
+            with span("model", profile_id=selected_profile) as observation:
+                turn = await complete_with_cancel(messages, tools, selected_profile)
+                if observation is not None:
+                    try:
+                        observation["model_name"] = self.settings.get_model_profile(selected_profile).model
+                    except KeyError:
+                        pass
+                    usage = getattr(turn, "usage", None)
+                    if usage is not None:
+                        observation.update(
+                            input_tokens=usage.input_tokens, output_tokens=usage.output_tokens,
+                            estimated_cost=usage.estimated_cost, model_latency_ms=usage.model_latency_ms,
+                        )
+                    if getattr(turn, "raw_error", None):
+                        timeout = "timeout" in turn.raw_error.lower()
+                        observation.update(
+                            status="timed_out" if timeout else "error",
+                            error_code=getattr(turn, "error_code", None)
+                            or ("model_timeout" if timeout else "model_error"),
+                        )
+                return turn
 
         from review_agent.harness.tools import attach_review_tools
         from review_agent.harness.reviewer import reviewer_is_off

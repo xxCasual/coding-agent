@@ -7,6 +7,8 @@ A scripted fake model replaces the LLM, so this checks the platform path only
 """
 from __future__ import annotations
 
+import argparse
+import json
 import subprocess
 import sys
 import tempfile
@@ -18,6 +20,7 @@ from review_agent.api.app import create_app
 from review_agent.config import Settings
 from review_agent.harness.models import ModelTurnResult, ToolCall
 from review_agent.harness.task_store import InMemoryTaskStore
+from review_agent.run_trace import load_trace, summarize_trace
 from review_agent.services.review_store import ReviewStore
 from review_agent.services.task_service import TaskService
 from review_agent.services.workspace_manager import WorkspaceManager
@@ -62,6 +65,10 @@ def _make_repo(root: Path) -> Path:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--trace-out", type=Path, help="record a test failure and repair as sanitized JSON")
+    parser.add_argument("--langfuse", action="store_true", help="publish the smoke trace")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="coding-agent-smoke-") as tmp:
         root = Path(tmp)
         repo = _make_repo(root)
@@ -70,11 +77,13 @@ def main() -> int:
             review_agent_approval_mode="auto",
             review_agent_executor_backend="host",
             review_agent_agent_max_steps=8,
+            review_agent_tracing_enabled=bool(args.trace_out or args.langfuse),
         )
         manager = WorkspaceManager(settings.review_agent_data_root)
         manager.register("sample", repo, display_name="Sample repo")
         model = ScriptedModel([
             _call("read_file", {"path": "app.py"}, "read"),
+            *([ModelTurnResult(content="Check the initial version.")] if args.trace_out or args.langfuse else []),
             _call("apply_patch", {"patch": PATCH}, "patch"),
             ModelTurnResult(content="Fixed add().", finish_reason="stop"),
         ])
@@ -108,6 +117,18 @@ def main() -> int:
         print(f"origin repo untouched: {origin_untouched}")
         print("delivery.patch:")
         print(patch_text)
+        if settings.review_agent_tracing_enabled:
+            trace = load_trace(Path(settings.review_agent_data_root), run_id)
+            if args.trace_out:
+                args.trace_out.write_text(
+                    json.dumps({"trace": trace, "summary": summarize_trace(trace)}, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+            if args.langfuse:
+                from review_agent.langfuse_export import publish_trace
+
+                publish_trace(trace, settings)
+                print(f"Langfuse trace: {trace['trace_id']}")
 
         ok = (
             run["status"] == "succeeded"

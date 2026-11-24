@@ -36,6 +36,7 @@ from review_agent.models.diff import DiffHunk
 from review_agent.models.finding import Finding
 from review_agent.reviewers.finding_parser import finding_from_payload, parse_json_object
 from review_agent.reviewers.finding_ranker import dedupe_findings, rank_findings
+from review_agent.run_trace import span
 from review_agent.tools.diff_tools import parse_diff_hunks_tool
 
 ReviewStatus = Literal["completed", "failed", "unavailable", "interrupted"]
@@ -236,20 +237,23 @@ async def run_delegated_review(
         emit=emit,
         profile_id=profile_id,
     )
-    result = await service.run(
-        run_id=run.run_id,
-        subtask_id=subtask_id,
-        workspace_revision=resolved.workspace_revision,
-        requirement=run.requirement,
-        acceptance_text=_acceptance_text(run),
-        patch=material["patch"],
-        verification_text=json.dumps(run.verification or {}, ensure_ascii=False),
-        contract_evidence=collect_contract_evidence(store, run.run_id),
-        focus=resolved.focus,
-        target=resolved,
-        material=material,
-        cache_key=cache_key,
-    )
+    with span("reviewer", workspace_revision=resolved.workspace_revision) as observation:
+        result = await service.run(
+            run_id=run.run_id,
+            subtask_id=subtask_id,
+            workspace_revision=resolved.workspace_revision,
+            requirement=run.requirement,
+            acceptance_text=_acceptance_text(run),
+            patch=material["patch"],
+            verification_text=json.dumps(run.verification or {}, ensure_ascii=False),
+            contract_evidence=collect_contract_evidence(store, run.run_id),
+            focus=resolved.focus,
+            target=resolved,
+            material=material,
+            cache_key=cache_key,
+        )
+        if observation is not None:
+            observation["status"] = result.status
     if emit:
         emit(
             "delegate.completed",

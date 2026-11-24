@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ProtocolMode = Literal["native_tools", "legacy_json"]
@@ -66,11 +66,19 @@ class Settings(BaseSettings):
     review_agent_price_as_of: str | None = Field(
         default=None, alias="REVIEW_AGENT_PRICE_AS_OF"
     )
+    review_agent_price_currency: str | None = Field(
+        default=None, alias="REVIEW_AGENT_PRICE_CURRENCY", pattern=r"^[A-Z]{3}$",
+    )
     review_agent_budget_path: str | None = Field(
         default=None, alias="REVIEW_AGENT_BUDGET_PATH",
         description="Existing shared CNY ledger; enables bounded official Flash calls, no SDK retries.",
     )
     review_agent_log_level: str = Field(default="INFO", alias="REVIEW_AGENT_LOG_LEVEL")
+    review_agent_tracing_enabled: bool = Field(default=False, alias="REVIEW_AGENT_TRACING_ENABLED")
+    review_agent_trace_user_id: str | None = Field(default=None, alias="REVIEW_AGENT_TRACE_USER_ID")
+    langfuse_base_url: str = Field(default="https://cloud.langfuse.com", alias="LANGFUSE_BASE_URL")
+    langfuse_public_key: str | None = Field(default=None, alias="LANGFUSE_PUBLIC_KEY")
+    langfuse_secret_key: SecretStr | None = Field(default=None, alias="LANGFUSE_SECRET_KEY")
     review_agent_memory_enabled: bool = Field(
         default=True, alias="REVIEW_AGENT_MEMORY_ENABLED"
     )

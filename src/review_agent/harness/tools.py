@@ -822,7 +822,7 @@ def _run_command(workspace: Path, settings: Settings, runner: CommandRunner, ctx
             stderr=_truncate(result.stderr, settings.review_agent_command_preview_chars),
             risk_level=ToolRisk.VERIFY,
             artifact_refs=_artifact_refs(ctx),
-            error_code="cancelled" if status == ExecutionStatus.CANCELLED.value else None,
+            error_code={"cancelled": "cancelled", "timed_out": "timeout"}.get(status),
         )
 
     return handler
@@ -941,7 +941,7 @@ def _run_skill_script(
             stderr=_truncate(result.stderr, settings.review_agent_command_preview_chars),
             risk_level=ToolRisk.VERIFY,
             artifact_refs=_artifact_refs(ctx),
-            error_code="cancelled" if status == ExecutionStatus.CANCELLED.value else None,
+            error_code={"cancelled": "cancelled", "timed_out": "timeout"}.get(status),
         )
 
     return handler

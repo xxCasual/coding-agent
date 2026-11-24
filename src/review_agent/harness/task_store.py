@@ -20,8 +20,8 @@ from review_agent.harness.models import (
 from review_agent.harness.review_target import ReviewTarget
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+def _now(timespec: str = "seconds") -> str:
+    return datetime.now(timezone.utc).isoformat(timespec=timespec)
 
 
 @dataclass
@@ -114,7 +114,7 @@ class ApprovalRecord:
     patch_hash: str | None = None
     call_id: str | None = None
     decision: str | None = None
-    created_at: str = field(default_factory=_now)
+    created_at: str = field(default_factory=lambda: _now("microseconds"))
     decided_at: str | None = None
 
 
@@ -773,7 +773,7 @@ class InMemoryTaskStore:
             if record.decision is not None and record.decision != decision:
                 raise ValueError("approval decision conflict")
             record.decision = decision
-            record.decided_at = _now()
+            record.decided_at = _now("microseconds")
             return record
 
 

@@ -68,6 +68,8 @@ def main(argv: list[str] | None = None, *, api_client: TaskApiClient | None = No
         return _agent_command(args, api_client=api_client)
     if args.command == "eval":
         return _eval_command(args)
+    if args.command == "trace":
+        return _trace_command(args)
     if args.command == "review":
         return _review_command(args)
     parser.print_help()
@@ -101,6 +103,12 @@ def _build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--task-id", action="append", dest="task_ids", default=None)
     eval_parser.add_argument("--code-commit", default="", help="git SHA recorded in result rows")
     eval_parser.add_argument("--profile-id", default="deepseek")
+
+    trace_parser = subparsers.add_parser("trace", help="summarize or export a recorded coding run")
+    trace_parser.add_argument("run_id")
+    trace_parser.add_argument("--out", type=Path, help="save the sanitized trace and summary to JSON")
+    trace_parser.add_argument("--langfuse", action="store_true",
+                              help="send the trace to the configured Langfuse project")
 
     memory = subparsers.add_parser("memory", help="inspect local .memory under --cwd (not TaskService)")
     memory.add_argument("--cwd", default=".")
@@ -648,6 +656,30 @@ def _unreachable_local_proxy_warning() -> str | None:
             f"warning: {host}:{port} proxy from HTTPS_PROXY/HTTP_PROXY/ALL_PROXY is not reachable; "
             "model calls will fail. Unset those variables or start the proxy before eval."
         )
+
+
+def _trace_command(args: argparse.Namespace) -> int:
+    import json
+
+    import httpx
+
+    from review_agent.langfuse_export import publish_trace
+    from review_agent.run_trace import load_trace, summarize_trace
+
+    settings = get_settings()
+    try:
+        trace = load_trace(Path(settings.review_agent_data_root), args.run_id)
+        summary = summarize_trace(trace)
+        if args.out:
+            args.out.write_text(json.dumps({"trace": trace, "summary": summary}, indent=2) + "\n",
+                                encoding="utf-8")
+        if args.langfuse:
+            publish_trace(trace, settings)
+    except (OSError, ValueError, httpx.HTTPError) as exc:
+        _console().print(f"trace: {exc}")
+        return 2
+    print(json.dumps(summary, indent=2))
+    return 0
 
 
 def _review_command(args: argparse.Namespace) -> int:
