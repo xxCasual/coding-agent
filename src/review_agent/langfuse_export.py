@@ -30,6 +30,7 @@ _METADATA = {
     "same_call_same_revision", "profile_id", "repair_round", "check_index", "exit_code",
     "reused", "reconciled", "model_latency_ms",
     "estimated_input_tokens", "input_budget", "omitted_messages",
+    "step_count", "max_steps",
 }
 
 

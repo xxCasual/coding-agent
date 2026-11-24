@@ -247,8 +247,10 @@ class CodingGraphApp:
         step_count = int(state.get("step_count") or 0)
         if step_count >= deps.settings.review_agent_agent_max_steps:
             msg = "Reached max agent steps before a final answer."
-            deps.store.update_run(run_id, status=RunStatus.FAILED)
-            _emit(deps, run_id, "run.failed", msg)
+            with span("budget.step_limit", status="failed", error_code="step_budget",
+                      step_count=step_count, max_steps=deps.settings.review_agent_agent_max_steps):
+                deps.store.update_run(run_id, status=RunStatus.FAILED)
+                _emit(deps, run_id, "run.failed", msg, payload={"error_code": "step_budget"})
             return {"done": True, "final_message": msg, "phase": "done"}
 
         history = deps.store.list_messages(session_id)
@@ -547,20 +549,20 @@ class CodingGraphApp:
         _emit(deps, run_id, "tool.started", f"Starting {tool_call.name}", tool_call=tool_call)
         registered = deps.tool_registry.get(tool_call.name)
         with span("tool", tool_name=tool_call.name if registered else "unknown") as observation:
-            if observation is not None:
-                tool_progress(
-                    observation, call_id=tool_call.call_id or "", fingerprint=call_hash(tool_call),
-                    revision=compute_workspace_revision(deps.workspace_root),
-                )
-            result, approval_request = await _execute_one_tool(deps, tool_call, run_id=run_id)
-            if observation is not None and not result.success:
-                code = result.error_code
-                status = {
-                    "approval_pending": "waiting_approval", "approval_blocked": "approval_blocked",
-                    "approval_rejected": "approval_rejected", "cancelled": "cancelled",
-                    "timeout": "timed_out",
-                }.get(code, "error")
-                observation.update(status=status, error_code=code)
+            revision = compute_workspace_revision(deps.workspace_root) if observation is not None else ""
+            with tool_progress(
+                observation, call_id=tool_call.call_id or "",
+                fingerprint=call_hash(tool_call) if observation is not None else "", revision=revision,
+            ):
+                result, approval_request = await _execute_one_tool(deps, tool_call, run_id=run_id)
+                if observation is not None and not result.success:
+                    code = result.error_code
+                    status = {
+                        "approval_pending": "waiting_approval", "approval_blocked": "approval_blocked",
+                        "approval_rejected": "approval_rejected", "cancelled": "cancelled",
+                        "timeout": "timed_out",
+                    }.get(code, "error")
+                    observation.update(status=status, error_code=code)
         if result.error_code == "approval_pending":
             return {
                 "phase": "waiting_approval",

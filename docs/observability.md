@@ -11,7 +11,7 @@ The first command keeps the JSON local. The second publishes the recorded spans 
 
 The trace contains model turns, tool calls, workspace reconciliation, approval waits, verification commands, repair rounds and Reviewer execution. It records timings, version fingerprints, error codes and known token usage. Source code, prompts, output, arguments and workspace paths stay out of the trace. Configure `REVIEW_AGENT_PRICE_CURRENCY` when configuring model unit prices. A priced model call appears as Langfuse cost only when its configured unit price is in USD.
 
-The summary includes elapsed time, active attempt time, approval wait, per-span duration percentiles, tool failure rate, and known token and estimated cost totals with their coverage. Tool approvals and cancellations sit outside the failure-rate denominator. Three equivalent tool calls on the same workspace version within an attempt are a diagnostic signal to inspect for lack of progress.
+The summary includes elapsed time, active attempt time, approval wait, per-span duration percentiles, tool failure rate, and known token and estimated cost totals with their coverage. Tool approvals and cancellations sit outside the failure-rate denominator. Three equivalent tool calls on the same workspace version within an attempt flag a possible lack of progress. Paused calls retain their reference for approval correlation.
 
 ### Context and command evidence
 
@@ -40,3 +40,21 @@ uv run --extra dev python scripts/fake-model-smoke.py --langfuse
 ```
 
 The scripted demonstration first triggers a failing pytest check. The Agent enters the repair loop, applies its patch, runs the check again and publishes the resulting patch. On 2026-11-25, the self-hosted Langfuse API returned 21 observations for that run. [Timeline](demos/langfuse-repair.png) and [observations verified by the API](validation/langfuse-repair-20261125.json).
+
+## Reproduce diagnostic signals
+
+```bash
+docker build -f Dockerfile.task -t review-agent-task:dev .
+uv run --extra dev python scripts/fake-model-smoke.py \
+  --diagnostics-out /tmp/coding-diagnostics.json --langfuse
+```
+
+The script uses the configured Docker task image for commands and a scripted model with unknown Token usage. Omit `--langfuse` to keep the output local.
+
+| Scenario | Trace evidence | Where to look |
+| --- | --- | --- |
+| Repeated read | Four equivalent reads against the same workspace fingerprint, then `budget.step_limit` with `step_budget` | Compare the repeated tool calls and preceding model turns. The step limit ended the run. |
+| Missing tool argument | `tool` records `invalid_arguments` | Check the tool schema and the local tool result for the required argument. |
+| Docker command timeout | `tool` records `timed_out` with `timeout` | Check the command timeout and its stored log. The script completes on the next model turn. |
+
+The self-hosted Langfuse API returned 19, 12 and 12 observations for these three runs respectively. The JSON includes latency, tool counts, failure signals and usage coverage for each run. [Diagnostic evidence](validation/langfuse-diagnostics-20261125.json)

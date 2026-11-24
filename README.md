@@ -8,6 +8,8 @@
 
 自托管 Langfuse 已验证接收完整的修复 Trace。瀑布图展示一次 pytest 失败、修复及重新验收后交付的过程，模型决策来自脚本。 [导出与复现](docs/observability.md#reproduce-a-repair-trace)
 
+另有三条故障复现 Trace，覆盖重复调用耗尽步数、工具参数错误和容器命令超时。 [诊断记录](docs/observability.md#reproduce-diagnostic-signals)
+
 ![Langfuse 修复时间线](docs/demos/langfuse-repair.png)
 
 **正式评测 · 32 题已预检**。题库分为 L1 10 题、L2 12 题、L3 10 题，包含 16 个上游修复、12 个保留题、4 个定向任务。每题在同一断网镜像中验证了原始失败、参考修复与回归检查。Pass@1 以运行成功、补丁在干净快照重放成功、隐藏验收通过为准。 [评测流程](eval/README.md) · [预检记录](docs/validation/eval-corpus-20261125.json)

@@ -103,6 +103,9 @@ def test_trace_joins_approval_resume_and_excludes_wait_from_attempts(tmp_path: P
     assert service.run_once(run.run_id).run_status == "waiting_approval"
     paused = load_trace(data, run.run_id)
     assert summarize_trace(paused)["approval_wait_ms"] == 0
+    waiting, = [item["attributes"] for item in paused["spans"] if item["name"] == "tool"]
+    assert waiting["status"] == "interrupted"
+    assert "same_call_same_revision" not in waiting
 
     pending = service.store.list_approvals(run.run_id)[0]
     service.decide_approval(pending.approval_id, "allow")
@@ -113,5 +116,9 @@ def test_trace_joins_approval_resume_and_excludes_wait_from_attempts(tmp_path: P
     assert summary["spans"]["run.attempt"]["count"] == 2
     assert summary["approval_wait_ms"] > 0
     assert summary["tool_calls"] == 1
+    executed, = [item["attributes"] for item in trace["spans"]
+                 if item["name"] == "tool" and item["attributes"]["status"] == "ok"]
+    assert executed["call_ref"] == waiting["call_ref"]
+    assert executed["same_call_same_revision"] == 1
     assert [item["attributes"]["resumed"] for item in trace["spans"]
             if item["name"] == "run.attempt"] == [False, True]

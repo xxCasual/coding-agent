@@ -64,13 +64,67 @@ def _make_repo(root: Path) -> Path:
     return repo
 
 
+def _record_diagnostics(root: Path, report: Path, *, export: bool) -> None:
+    settings = Settings(
+        review_agent_data_root=str(root / "data"),
+        review_agent_approval_mode="auto",
+        review_agent_executor_backend="docker",
+        review_agent_database_url="",
+        review_agent_celery_broker="",
+        review_agent_agent_max_steps=4,
+        review_agent_tracing_enabled=True,
+    )
+    manager = WorkspaceManager(settings.review_agent_data_root)
+    manager.register("sample", _make_repo(root), display_name="Trace diagnostics")
+    finish = ModelTurnResult(content="Diagnostic complete.", finish_reason="stop")
+    scenarios = [
+        ("repeated_read", "failed", {"repeated_tool_without_workspace_change", "step_budget"}, [
+            _call("read_file", {"path": "app.py"}, f"read-{index}")
+            for index in range(settings.review_agent_agent_max_steps)
+        ]),
+        ("invalid_arguments", "succeeded", {"invalid_arguments"}, [
+            _call("read_file", {}, "invalid"),
+            finish,
+        ]),
+        ("command_timeout", "succeeded", {"timeout"}, [
+            _call("run_command", {"argv": ["python", "-c", "import time; time.sleep(10)"], "timeout": 1}, "slow"),
+            finish,
+        ]),
+    ]
+    rows = []
+    for scenario, expected_status, expected_signals, turns in scenarios:
+        service = TaskService(InMemoryTaskStore(), manager, settings, model_client=ScriptedModel(turns))
+        session = service.create_session("sample")
+        run = service.create_run(session.session_id, f"Run {scenario} diagnostic.",
+                                 idempotency_key=scenario, reviewer="off")
+        result = service.run_once(run.run_id)
+        trace = load_trace(Path(settings.review_agent_data_root), run.run_id)
+        summary = summarize_trace(trace)
+        if result.run_status != expected_status or not expected_signals <= summary["failure_signals"].keys():
+            raise RuntimeError(f"{scenario}: observed {result.run_status} {summary['failure_signals']}")
+        if export:
+            from review_agent.langfuse_export import publish_trace
+
+            publish_trace(trace, settings)
+        rows.append({"scenario": scenario, **summary})
+        print(f"{scenario}: {result.run_status} {', '.join(sorted(expected_signals))}")
+    with report.open("x", encoding="utf-8") as handle:
+        json.dump({"model": "scripted", "executor": "docker", "runs": rows}, handle, indent=2)
+        handle.write("\n")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--trace-out", type=Path, help="record a test failure and repair as sanitized JSON")
-    parser.add_argument("--langfuse", action="store_true", help="publish the smoke trace")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--trace-out", type=Path, help="record a test failure and repair as sanitized JSON")
+    output.add_argument("--diagnostics-out", type=Path, help="run Docker-backed fault scenarios and save summaries")
+    parser.add_argument("--langfuse", action="store_true", help="publish the smoke traces")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="coding-agent-smoke-") as tmp:
         root = Path(tmp)
+        if args.diagnostics_out:
+            _record_diagnostics(root, args.diagnostics_out, export=args.langfuse)
+            return 0
         repo = _make_repo(root)
         settings = Settings(
             review_agent_data_root=str(root / "data"),

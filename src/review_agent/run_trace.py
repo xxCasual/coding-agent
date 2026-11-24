@@ -114,16 +114,19 @@ def span(name: str, *, span_id: str | None = None, **metadata: Any) -> Iterator[
         _parent.reset(token)
 
 
-def tool_progress(attributes: dict | None, *, call_id: str, fingerprint: str, revision: str) -> None:
+@contextmanager
+def tool_progress(attributes: dict | None, *, call_id: str, fingerprint: str, revision: str) -> Iterator[None]:
     attempt = _attempt.get()
     if attempt is None or attributes is None:
+        yield
+        return
+    attributes.update(call_ref=_digest(call_id), workspace_revision=revision)
+    yield
+    if attributes["status"] in _TOOL_NON_EXECUTIONS:
         return
     key = (fingerprint, revision)
     attempt.calls[key] += 1
-    attributes.update(
-        call_ref=_digest(call_id), workspace_revision=revision,
-        same_call_same_revision=attempt.calls[key],
-    )
+    attributes["same_call_same_revision"] = attempt.calls[key]
 
 
 def record_approvals(approvals: list[ApprovalRecord]) -> None:

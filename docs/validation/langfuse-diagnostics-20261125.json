@@ -1,0 +1,246 @@
+{
+  "model": "scripted",
+  "executor": "docker",
+  "runs": [
+    {
+      "scenario": "repeated_read",
+      "run_id": "fcb39f69-923b-448a-a401-05dc9eabd198",
+      "trace_id": "40176f9b4ae1ea067290caf14f8c2349",
+      "status": "failed",
+      "elapsed_ms": 1022.89,
+      "active_attempt_ms": 67.949,
+      "approval_wait_ms": 0,
+      "spans": {
+        "budget.step_limit": {
+          "count": 1,
+          "p50_ms": 0.01,
+          "p95_ms": 0.01
+        },
+        "context.assemble": {
+          "count": 4,
+          "p50_ms": 0.197,
+          "p95_ms": 1.233
+        },
+        "delivery.register": {
+          "count": 1,
+          "p50_ms": 0.079,
+          "p95_ms": 0.079
+        },
+        "model": {
+          "count": 4,
+          "p50_ms": 0.073,
+          "p95_ms": 0.101
+        },
+        "run.attempt": {
+          "count": 1,
+          "p50_ms": 67.949,
+          "p95_ms": 67.949
+        },
+        "tool": {
+          "count": 4,
+          "p50_ms": 1.913,
+          "p95_ms": 4.477
+        },
+        "workspace.orphans": {
+          "count": 1,
+          "p50_ms": 0.036,
+          "p95_ms": 0.036
+        },
+        "workspace.prepare": {
+          "count": 1,
+          "p50_ms": 0.007,
+          "p95_ms": 0.007
+        },
+        "workspace.reconcile": {
+          "count": 1,
+          "p50_ms": 0.005,
+          "p95_ms": 0.005
+        }
+      },
+      "tool_calls": 4,
+      "tool_failures": 0,
+      "tool_failure_rate": 0.0,
+      "model_calls": 4,
+      "usage": {
+        "input_tokens": {
+          "known_total": null,
+          "known_calls": 0
+        },
+        "output_tokens": {
+          "known_total": null,
+          "known_calls": 0
+        },
+        "estimated_cost": {
+          "known_total": null,
+          "known_calls": 0
+        }
+      },
+      "estimated_cost_currency": null,
+      "failure_signals": {
+        "run.attempt": 1,
+        "repeated_tool_without_workspace_change": 1,
+        "step_budget": 1
+      },
+      "verified_langfuse_observations": 19
+    },
+    {
+      "scenario": "invalid_arguments",
+      "run_id": "dabf8732-3ea7-41a0-a914-b4dc6dca3b0d",
+      "trace_id": "ee7c079eec42841dff42d2d46d60f87b",
+      "status": "succeeded",
+      "elapsed_ms": 384.741,
+      "active_attempt_ms": 44.769,
+      "approval_wait_ms": 0,
+      "spans": {
+        "context.assemble": {
+          "count": 2,
+          "p50_ms": 0.169,
+          "p95_ms": 1.104
+        },
+        "delivery.register": {
+          "count": 1,
+          "p50_ms": 0.231,
+          "p95_ms": 0.231
+        },
+        "model": {
+          "count": 2,
+          "p50_ms": 0.062,
+          "p95_ms": 0.081
+        },
+        "run.attempt": {
+          "count": 1,
+          "p50_ms": 44.769,
+          "p95_ms": 44.769
+        },
+        "tool": {
+          "count": 1,
+          "p50_ms": 1.036,
+          "p95_ms": 1.036
+        },
+        "verification": {
+          "count": 1,
+          "p50_ms": 0.797,
+          "p95_ms": 0.797
+        },
+        "workspace.orphans": {
+          "count": 1,
+          "p50_ms": 0.026,
+          "p95_ms": 0.026
+        },
+        "workspace.prepare": {
+          "count": 1,
+          "p50_ms": 0.006,
+          "p95_ms": 0.006
+        },
+        "workspace.reconcile": {
+          "count": 1,
+          "p50_ms": 0.006,
+          "p95_ms": 0.006
+        }
+      },
+      "tool_calls": 1,
+      "tool_failures": 1,
+      "tool_failure_rate": 1.0,
+      "model_calls": 2,
+      "usage": {
+        "input_tokens": {
+          "known_total": null,
+          "known_calls": 0
+        },
+        "output_tokens": {
+          "known_total": null,
+          "known_calls": 0
+        },
+        "estimated_cost": {
+          "known_total": null,
+          "known_calls": 0
+        }
+      },
+      "estimated_cost_currency": null,
+      "failure_signals": {
+        "invalid_arguments": 1
+      },
+      "verified_langfuse_observations": 12
+    },
+    {
+      "scenario": "command_timeout",
+      "run_id": "39b2f591-7b59-44e5-91ea-9904276c5350",
+      "trace_id": "5f06402ca5a5107cfdca8caee031e366",
+      "status": "succeeded",
+      "elapsed_ms": 1852.985,
+      "active_attempt_ms": 1219.107,
+      "approval_wait_ms": 0,
+      "spans": {
+        "context.assemble": {
+          "count": 2,
+          "p50_ms": 0.348,
+          "p95_ms": 1.161
+        },
+        "delivery.register": {
+          "count": 1,
+          "p50_ms": 0.556,
+          "p95_ms": 0.556
+        },
+        "model": {
+          "count": 2,
+          "p50_ms": 0.092,
+          "p95_ms": 0.219
+        },
+        "run.attempt": {
+          "count": 1,
+          "p50_ms": 1219.107,
+          "p95_ms": 1219.107
+        },
+        "tool": {
+          "count": 1,
+          "p50_ms": 1166.874,
+          "p95_ms": 1166.874
+        },
+        "verification": {
+          "count": 1,
+          "p50_ms": 1.064,
+          "p95_ms": 1.064
+        },
+        "workspace.orphans": {
+          "count": 1,
+          "p50_ms": 0.036,
+          "p95_ms": 0.036
+        },
+        "workspace.prepare": {
+          "count": 1,
+          "p50_ms": 0.006,
+          "p95_ms": 0.006
+        },
+        "workspace.reconcile": {
+          "count": 1,
+          "p50_ms": 0.008,
+          "p95_ms": 0.008
+        }
+      },
+      "tool_calls": 1,
+      "tool_failures": 1,
+      "tool_failure_rate": 1.0,
+      "model_calls": 2,
+      "usage": {
+        "input_tokens": {
+          "known_total": null,
+          "known_calls": 0
+        },
+        "output_tokens": {
+          "known_total": null,
+          "known_calls": 0
+        },
+        "estimated_cost": {
+          "known_total": null,
+          "known_calls": 0
+        }
+      },
+      "estimated_cost_currency": null,
+      "failure_signals": {
+        "timeout": 1
+      },
+      "verified_langfuse_observations": 12
+    }
+  ],
+  "langfuse_version": "4.85.0"
+}
