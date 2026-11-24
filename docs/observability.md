@@ -39,4 +39,4 @@ uv run --extra dev python scripts/fake-model-smoke.py --trace-out /tmp/coding-re
 uv run --extra dev python scripts/fake-model-smoke.py --langfuse
 ```
 
-The scripted demonstration first triggers a failing pytest check. The Agent enters the repair loop, applies its patch, runs the check again and publishes the resulting patch. It uses a scripted model and runs real pytest.
+The scripted demonstration first triggers a failing pytest check. The Agent enters the repair loop, applies its patch, runs the check again and publishes the resulting patch. On 2026-11-25, the self-hosted Langfuse API returned 21 observations for that run. [Timeline](demos/langfuse-repair.png) and [observations verified by the API](validation/langfuse-repair-20261125.json).

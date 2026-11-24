@@ -6,6 +6,10 @@
 
 ## 当前状态与使用方式
 
+自托管 Langfuse 已验证接收完整的修复 Trace。瀑布图展示一次 pytest 失败、修复及重新验收后交付的过程，模型决策来自脚本。 [导出与复现](docs/observability.md#reproduce-a-repair-trace)
+
+![Langfuse 修复时间线](docs/demos/langfuse-repair.png)
+
 截至 2026-09-24，R1–R4 的 Coding Agent 增量改造已交付：审查目标、任务模式、协作展示和预算内真实场景已接入现有架构。**R2 PostgreSQL 实库补验和本机 API/worker/CLI/Web 链路已通过**，并完成小型 FastAPI 真实开发与规划；过程中的缺陷及修复见 [完整链路报告](docs/fullstack-validation.md)。
 
 2026-10-06 补齐 [无 Key 完整链路冒烟](docs/validation/fullstack-smoke.md)：空数据库迁移、真实 PostgreSQL/Redis、HTTP API、Celery prefork、审批期间重启、checkpoint 续跑、真实 pytest 验收、补丁下载及 SSE 续读均通过。CI 增加 PostgreSQL/Redis service job；这条冒烟的模型决策是脚本化的，不代表真实模型效果。

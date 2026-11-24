@@ -1,0 +1,20 @@
+{
+  "langfuse_version": "4.85.0",
+  "trace_id": "b0027e5cf84b06bffc7d835dfe7d02b4",
+  "observations": 21,
+  "model": "scripted",
+  "named_spans": [
+    "coding.run",
+    "context.assemble",
+    "delivery.register",
+    "model",
+    "run.attempt",
+    "tool",
+    "verification",
+    "verification.command",
+    "verification.repair",
+    "workspace.orphans",
+    "workspace.prepare",
+    "workspace.reconcile"
+  ]
+}
