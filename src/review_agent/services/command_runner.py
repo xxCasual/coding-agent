@@ -39,6 +39,8 @@ class CommandRunner:
         call_id: str | None = None,
         env: dict[str, str] | None = None,
         workspace_revision: str | None = None,
+        workspace: Path | None = None,
+        trusted_script: Path | None = None,
     ) -> CommandResult:
         started = time.perf_counter()
         command_text = " ".join(command)
@@ -59,6 +61,8 @@ class CommandRunner:
                 call_id=call_id,
                 env=env,
                 workspace_revision=workspace_revision,
+                workspace=workspace,
+                trusted_script=trusted_script,
             )
         except OSError as exc:
             duration_ms = round((time.perf_counter() - started) * 1000, 2)

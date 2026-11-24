@@ -12,7 +12,10 @@ flowchart TB
   worker[Celery worker prefork]
   graph[coding StateGraph]
   tools[ToolRegistry]
-  exec[Executor and workspace copy]
+  exec[Host Executor and workspace copy]
+  subgraph sandbox["Sandbox container (--network none)"]
+    process["Commands and pytest, non-root"]
+  end
   skill[Skills on demand]
   mcp[MCP stdio client]
   reviewer[LocalReviewService read-only]
@@ -25,6 +28,7 @@ flowchart TB
   worker -->|"run_once"| graph
   graph --> tools
   tools --> exec
+  exec -->|"mount task source and start command"| process
   tools --> skill
   tools --> mcp
   graph --> reviewer
@@ -43,7 +47,7 @@ flowchart TB
 | Skills | `load_skill` / 资源 / 脚本；脚本走同一 Executor | 正文不授予权限；`REVIEW_AGENT_SKILLS_ENABLED=false` 时不注入 |
 | MCP | 首发 stdio；工具名 `mcp__{server_id}__{tool_name}` | 未配置则不拉起进程；HTTP transport 属 O01 |
 | Reviewer | 只读需求/diff/源码/验证证据；主 Agent 经 `delegate_review` 委派 | 无写工具、无通用命令、不递归委派。`unavailable` 不是「无问题」 |
-| Executor / WorkspaceManager | 独立副本、文件版本、`workspace_revision`、命令取消 | 不提交/reset 原仓库；目录外符号链接拒绝 |
+| Executor / WorkspaceManager | 独立副本、版本绑定、容器命令和超时清理 | 容器只挂任务目录，Git 元数据只读，可信验收脚本单独挂载 |
 
 交付评测以 baseline 为起点。test-loop 加入冻结验收和修复，full 再加入 Skills 和 Reviewer。MCP 和上下文配置在三组间保持一致。[评测契约](../eval/README.md#delivery-evaluation)
 

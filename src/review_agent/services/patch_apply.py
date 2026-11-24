@@ -214,6 +214,8 @@ def _assert_safe_relpath(root: Path, rel: str) -> None:
         raise PatchError(f"absolute or invalid path in patch: {rel}")
     if ".." in Path(rel).parts:
         raise PatchError(f"path traversal in patch: {rel}")
+    if any(part.casefold() == ".git" for part in Path(rel).parts):
+        raise PatchError(f"Git metadata is outside the editable workspace: {rel}")
     candidate = (root / rel).resolve(strict=False)
     try:
         candidate.relative_to(root)

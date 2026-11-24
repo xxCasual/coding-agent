@@ -16,7 +16,8 @@ x-app-env: &app-env
   # Faster pip in CN; override with PIP_INDEX_URL in .env if needed.
   PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
   PIP_TRUSTED_HOST: pypi.tuna.tsinghua.edu.cn
-  # Containers cannot nest docker runs; execute commands in-process.
+  # The bundled demo worker has no Docker engine access. Use Compose postgres/redis
+  # with the host API/worker for the per-command sandbox described in docs/deploy.md.
   REVIEW_AGENT_EXECUTOR_BACKEND: host
   # MCP off by default for segment-1 demo; override via .env for Skill+MCP demos.
   REVIEW_AGENT_MCP_SERVERS: "${REVIEW_AGENT_MCP_SERVERS:-[]}"

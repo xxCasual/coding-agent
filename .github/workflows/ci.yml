@@ -14,6 +14,8 @@ jobs:
           python-version: "3.11"
       - name: Install locked dependencies
         run: uv sync --frozen --extra dev
+      - name: Pre-fetch the task runtime used by Docker tests
+        run: docker pull python:3.12-slim
       - name: Pytest
         env:
           REVIEW_AGENT_EXECUTOR_BACKEND: host
@@ -87,4 +89,6 @@ jobs:
       - name: API, prefork worker, approval and restart smoke
         env:
           REVIEW_AGENT_DATABASE_URL: postgresql+psycopg://review_agent:review_agent@127.0.0.1:5432/review_agent_smoke
-        run: uv run --extra dev python scripts/fullstack-smoke.py --report fullstack-smoke.json
+        run: |
+          docker build -f Dockerfile.task -t review-agent-task:dev .
+          uv run --extra dev python scripts/fullstack-smoke.py --docker --report fullstack-smoke.json

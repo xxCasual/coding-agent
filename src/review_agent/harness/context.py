@@ -89,6 +89,8 @@ class ContextAssembler:
         if self.optimize:
             for rel in changed_files or []:
                 path = self.workspace_root / rel
+                if not path.resolve().is_relative_to(self.workspace_root):
+                    continue
                 snippet = self.fragment_cache.get(path)
                 if snippet is not None:
                     snippets.append(f"### {rel}\n{snippet}")

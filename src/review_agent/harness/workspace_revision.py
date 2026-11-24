@@ -65,4 +65,6 @@ def _iter_source_files(root: Path):
         rel = path.relative_to(root).as_posix()
         if should_skip_relative(rel):
             continue
+        if path.is_symlink() and not path.resolve().is_relative_to(root):
+            continue
         yield path

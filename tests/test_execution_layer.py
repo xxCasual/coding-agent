@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import json
 import subprocess
 import time
 from pathlib import Path
@@ -227,6 +228,71 @@ def test_docker_executor_run_and_cancel(tmp_path: Path) -> None:
     )
     # Container removed (--rm) or not running.
     assert inspect.returncode != 0 or inspect.stdout.strip().lower() == "false"
+
+
+@pytest.mark.skipif(subprocess.run(["docker", "info"], capture_output=True).returncode != 0, reason="docker unavailable")
+def test_docker_workspace_isolation_and_hidden_acceptance(tmp_path: Path, monkeypatch) -> None:
+    from review_agent.eval.acceptance import run_hidden_acceptance
+
+    source = tmp_path / "source"
+    source.mkdir()
+    _init_dirty_repo(source)
+    nested = source / "nested"
+    nested.mkdir()
+    sentinel = tmp_path / "outside.txt"
+    sentinel.write_text("outside workspace\n", encoding="utf-8")
+    monkeypatch.setenv("HOST_DUMMY_CREDENTIAL", "not for candidate")
+    executor = Executor(backend="docker", task_image="python:3.12-slim", artifact_root=tmp_path / "logs")
+    check = (
+        "import os, pathlib, time; "
+        "assert os.getuid() != 0; "
+        "assert not os.environ.get('HOST_DUMMY_CREDENTIAL'); "
+        "assert not pathlib.Path('/outside.txt').exists(); "
+        "assert not pathlib.Path('/var/run/docker.sock').exists(); "
+        "assert not os.access('/', os.W_OK); "
+        "assert not os.access('/workspace/.git', os.W_OK); "
+        "assert pathlib.Path('../tracked.txt').is_file(); "
+        "pathlib.Path('proof.txt').write_text('sandbox'); "
+        "time.sleep(60)"
+    )
+    handle = executor.start(
+        ["python", "-c", check], cwd=nested, workspace=source,
+        env={"HOST_DUMMY_CREDENTIAL": "not for candidate"}, timeout=4,
+    )
+    try:
+        deadline = time.monotonic() + 4
+        while not (nested / "proof.txt").exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert (nested / "proof.txt").read_text() == "sandbox"
+        inspection = subprocess.run(
+            ["docker", "inspect", handle.container_name], check=True, text=True, capture_output=True,
+        )
+        container, = json.loads(inspection.stdout)
+        config = container["HostConfig"]
+        assert config["NetworkMode"] == "none"
+        assert config["Memory"] == 1024**3
+        assert config["NanoCpus"] == 10**9
+        assert config["PidsLimit"] == 128
+        assert config["ReadonlyRootfs"] is True
+        assert executor.wait(handle.execution_id, timeout=0.1).status is ExecutionStatus.TIMED_OUT
+        assert executor.stop_persisted(container_name=handle.container_name) == "already_exited"
+        metadata = Path(handle.stdout_path).with_name("execution.json")
+        assert json.loads(metadata.read_text())["status"] == "timed_out"
+    finally:
+        executor.cancel(handle.execution_id)
+
+    script = tmp_path / "trusted.py"
+    script.write_text(
+        "import os\nfrom pathlib import Path\n"
+        "assert os.getuid() != 0\n"
+        "root = Path(os.environ['EVAL_WORKSPACE'])\n"
+        "assert (root / 'nested/proof.txt').read_text() == 'sandbox'\n"
+        "assert not os.access(root, os.W_OK)\n",
+        encoding="utf-8",
+    )
+    result = run_hidden_acceptance(script, source, executor=executor)
+    assert result.passed, result.stderr
+    assert sentinel.read_text() == "outside workspace\n"
 
 
 def test_settings_default_executor_backend_is_docker(monkeypatch: pytest.MonkeyPatch) -> None:

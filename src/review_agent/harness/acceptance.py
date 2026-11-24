@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -68,7 +69,7 @@ class AcceptanceGate:
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
         for index, argv in enumerate(spec.checks):
             last_command = " ".join(argv)
-            call_id = f"accept-{self.run_id or 'local'}-{index}"
+            call_id = f"accept-{index}-{uuid.uuid4().hex}"
             with span("verification.command", check_index=index) as observation:
                 result = self._runner.run(
                     argv,

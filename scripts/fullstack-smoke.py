@@ -96,7 +96,7 @@ def wait_for(action, predicate, timeout=90):
     raise AssertionError(f"Timed out; last value: {last}")
 
 
-def smoke(report):
+def smoke(report, *, use_docker=False):
     database = os.environ.get("REVIEW_AGENT_DATABASE_URL", "")
     broker = os.environ.get("REVIEW_AGENT_CELERY_BROKER", "")
     assert database and broker, "Configure an empty disposable PostgreSQL database and Redis broker"
@@ -122,7 +122,8 @@ def smoke(report):
         for name in list(env):
             if name.endswith(("API_KEY", "TOKEN")):
                 env.pop(name)
-        env.update({"REVIEW_AGENT_DATA_ROOT": str(base / "data"), "REVIEW_AGENT_EXECUTOR_BACKEND": "host", "REVIEW_AGENT_APPROVAL_MODE": "confirm", "REVIEW_AGENT_AGENT_MAX_STEPS": "8", "REVIEW_AGENT_SKILLS_ENABLED": "false", "REVIEW_AGENT_MCP_SERVERS": "[]"})
+        backend = "docker" if use_docker else "host"
+        env.update({"REVIEW_AGENT_DATA_ROOT": str(base / "data"), "REVIEW_AGENT_EXECUTOR_BACKEND": backend, "REVIEW_AGENT_APPROVAL_MODE": "confirm", "REVIEW_AGENT_AGENT_MAX_STEPS": "8", "REVIEW_AGENT_SKILLS_ENABLED": "false", "REVIEW_AGENT_MCP_SERVERS": "[]"})
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT, env=env, check=True)
         asyncio.run(setup_postgres_checkpointer(database))
         api = worker = None
@@ -147,7 +148,8 @@ def smoke(report):
             web = client.get("/")
             assert web.status_code == 200 and 'id="review-root"' in web.text
             session = call("POST", "/api/sessions", json={"workspace_id": "smoke-fastapi"})
-            body = {"requirement": "Fix GET /health to return ok true", "reviewer": "off", "acceptance": {"mode": "commands", "checks": [[sys.executable, "-m", "pytest", "-q"]]}}
+            python = "python" if use_docker else sys.executable
+            body = {"requirement": "Fix GET /health to return ok true", "reviewer": "off", "acceptance": {"mode": "commands", "checks": [[python, "-m", "pytest", "-q"]]}}
             path = f"/api/sessions/{session['session_id']}/runs"
             created = call("POST", path, json=body, headers={"Idempotency-Key": "fullstack-smoke"})
             assert call("POST", path, json=body, headers={"Idempotency-Key": "fullstack-smoke"})["run_id"] == created["run_id"]
@@ -179,6 +181,11 @@ def smoke(report):
             assert final["status"] == "succeeded", final
             assert final["verification"]["status"] == "passed"
             artifacts = call("GET", run_path + "/artifacts")
+            check_artifact = next(item for item in artifacts if item["summary"] == "execution.json")
+            command_record = call("GET", run_path + f"/artifacts/{check_artifact['artifact_id']}")
+            assert command_record["backend"] == backend and command_record["returncode"] == 0
+            if use_docker:
+                assert command_record["container_name"]
             patch = next(item for item in artifacts if item["summary"] == "delivery.patch")
             downloaded = client.get(run_path + f"/artifacts/{patch['artifact_id']}")
             downloaded.raise_for_status()
@@ -204,6 +211,7 @@ def smoke(report):
             result = {"date_utc": datetime.now(timezone.utc).isoformat(), "platform": platform.platform(), "python": platform.python_version(), "code_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "model": "scripted fake (no API calls)", "worker_pool": "prefork, concurrency=1", "run_id": run_id, "run_status": persisted["status"], "verification": persisted["verification"]["status"], "checks": ["empty database migration", "PostgreSQL checkpoint", "HTTP API and Web entry", "Redis dispatch and prefork worker", "idempotent HTTP submission", "approval paused before source modification", "API and worker restart during approval", "checkpoint continuation after approval", "real pytest acceptance", "delivery.patch download and SHA-256", "SSE Last-Event-ID continuation", "duplicate Celery delivery", "terminal state survives API restart", "source repository unchanged"], "model_quality_evaluated": False}
             report.parent.mkdir(parents=True, exist_ok=True)
             result["harness_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+            result["executor_backend"] = backend
             result["working_tree_dirty"] = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
             report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
             print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -225,8 +233,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--report", type=Path, default=Path("fullstack-smoke.json"))
+    parser.add_argument("--docker", action="store_true", help="use the prebuilt task image for acceptance")
     args = parser.parse_args()
     if args.worker:
         worker_main()
     else:
-        smoke(args.report)
+        smoke(args.report, use_docker=args.docker)

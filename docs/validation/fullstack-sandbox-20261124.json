@@ -1,0 +1,31 @@
+{
+  "date_utc": "2026-11-24T15:39:42.959180+00:00",
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "python": "3.11.15",
+  "code_commit": "599ba6ccdb429a298de1ec5326ea43345ce30d85",
+  "model": "scripted fake (no API calls)",
+  "worker_pool": "prefork, concurrency=1",
+  "run_id": "10bb1140-b48e-4d37-8a9d-95733a42f195",
+  "run_status": "succeeded",
+  "verification": "passed",
+  "checks": [
+    "empty database migration",
+    "PostgreSQL checkpoint",
+    "HTTP API and Web entry",
+    "Redis dispatch and prefork worker",
+    "idempotent HTTP submission",
+    "approval paused before source modification",
+    "API and worker restart during approval",
+    "checkpoint continuation after approval",
+    "real pytest acceptance",
+    "delivery.patch download and SHA-256",
+    "SSE Last-Event-ID continuation",
+    "duplicate Celery delivery",
+    "terminal state survives API restart",
+    "source repository unchanged"
+  ],
+  "model_quality_evaluated": false,
+  "harness_sha256": "8747ea250bbb950abce3034284638613368695af7aee1b2aadeb6f9ce49f3db8",
+  "executor_backend": "docker",
+  "working_tree_dirty": true
+}

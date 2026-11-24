@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from review_agent.eval.models import HiddenOutcome
+from review_agent.services.executor import ExecutionStatus, Executor
 
 
 def run_hidden_acceptance(
@@ -14,6 +15,7 @@ def run_hidden_acceptance(
     *,
     timeout: int = 60,
     python_executable: str | None = None,
+    executor: Executor | None = None,
 ) -> HiddenOutcome:
     """Run trusted acceptance against a workspace. The script is never copied into the snapshot."""
     if not script.is_file():
@@ -36,6 +38,23 @@ def run_hidden_acceptance(
             could_not_run=True,
             stderr="hidden acceptance must not live inside the Agent workspace",
         )
+    if executor is not None and executor.backend == "docker":
+        try:
+            result = executor.run(
+                [python_executable or "python", str(script)],
+                cwd=workspace, workspace=workspace, trusted_script=script,
+                read_only_workspace=True,
+                env={"EVAL_WORKSPACE": "/workspace"}, timeout=timeout,
+            )
+        except (OSError, ValueError) as exc:
+            return HiddenOutcome(False, None, True, stderr=str(exc))
+        could_not_run = result.status in {ExecutionStatus.CANCELLED, ExecutionStatus.TIMED_OUT}
+        could_not_run |= result.returncode in {125, 126, 127}
+        return HiddenOutcome(
+            passed=result.success, exit_code=result.returncode, could_not_run=could_not_run,
+            stdout=result.stdout[-4000:], stderr=result.stderr[-4000:],
+        )
+
     executable = python_executable or sys.executable
     env = {**os.environ, "EVAL_WORKSPACE": str(workspace), "PYTHONDONTWRITEBYTECODE": "1"}
     try:

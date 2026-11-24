@@ -19,6 +19,7 @@ from review_agent.eval.snapshot import load_manifest, materialize_sample
 from review_agent.harness.models import RunStatus
 from review_agent.harness.task_store import AcceptanceSpec, InMemoryTaskStore
 from review_agent.harness.workspace_revision import compute_workspace_revision
+from review_agent.services.executor import Executor
 from review_agent.services.task_service import TaskService
 from review_agent.services.workspace_manager import WorkspaceManager
 
@@ -193,7 +194,10 @@ def run_eval_task(
                 check_root = replay_root
                 hidden_target = "patch"
         if check_root is not None:
-            hidden = run_hidden_acceptance(task.hidden_script, check_root, python_executable=python_executable)
+            executor = Executor.from_settings(variant_settings, artifact_root=Path(tmp) / "checks")
+            hidden = run_hidden_acceptance(
+                task.hidden_script, check_root, python_executable=python_executable, executor=executor,
+            )
     tool_latency = _tool_latency_ms(events)
     usage_dict = latest.usage
     model_latency = None if usage_dict is None else usage_dict.get("model_latency_ms")

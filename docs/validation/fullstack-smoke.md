@@ -31,3 +31,9 @@ integration job 启动 PostgreSQL 16、Redis 7 service 容器，先探测服务�
 远端确认：[run 37419790628](https://github.com/xxCasual/coding-agent/actions/runs/37419790628)，提交 `895cdc7`，python / integration / frontend 全绿。
 
 本轮另外核对 TaskService、编码 runtime、恢复、Reviewer、Celery 相关回归：80 passed、1 skipped（该次未配置 Redis）；Redis 的独立服务测试已在上述 12 项中执行。worker 重启、取消和模型超时的历史多进程证据仍见 [原报告](../fullstack-validation.md)，当前确定性回归不会替代历史模型实验。
+
+## 任务容器验证（2026-11-24）
+
+沿用独立 PostgreSQL、Redis、HTTP API 和 Celery prefork worker，运行 `scripts/fullstack-smoke.py --docker`。审批期间重启 API 和 worker 后，任务从 PostgreSQL checkpoint 恢复，容器内 pytest 通过，补丁可下载且 SHA-256 一致，原仓保持原样。验收还核对了 `execution.json` 中的 Docker 后端、容器名称和退出码。
+
+本机 Docker 测试检查了非 root、网络 `none`、CPU、内存、PID、只读根文件系统、Git 元数据和独立验收工作区，以及超时后的容器清理。使用脚本化模型，任务镜像为 `review-agent-task:dev`。该记录来自沙箱提交前的同一份工作区改动。[运行记录](fullstack-sandbox-20261124.json)

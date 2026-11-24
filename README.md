@@ -99,7 +99,7 @@ review-agent agent --workspace <registered-id> --mode review --review-path app.p
 
 已实现：Coding API 与 SSE 续读、CLI/Web、LangGraph 编码循环、PostgreSQL 存储与 Celery 派发、租约/文件锁、审批/取消/恢复、三个内置 Skill、可选 MCP stdio，以及独立只读 Reviewer。默认执行后端仍为 Docker；host 需显式配置。未知副作用进入 `needs_attention`，不自动重放。
 
-**隔离边界：**“隔离副本”指每次运行把仓库复制到独立工作目录，原仓不被修改；这是文件层面的隔离。下表所有真实模型运行和链路验证都使用 `host` 后端，命令以当前用户权限直接在本机（Compose Demo 中为容器内）执行，没有进程、网络或资源隔离，只应用于可信仓库和需求。Docker 后端（默认镜像 `python:3.12-slim`、网络 `none`）只有自动化测试覆盖，尚未用于真实任务。
+**隔离边界**。本机 API/worker 默认在任务容器内运行命令和 pytest，使用断网、非 root、只读根文件系统和资源配额。先用 `docker build -f Dockerfile.task -t review-agent-task:dev .` 预建镜像。Compose 一键 Demo 的 worker 直接运行内置可信样例。下表的历史真实模型运行使用 `host` 后端。 [部署说明](docs/deploy.md)
 
 **验证记录按各自范围使用：**
 

@@ -251,12 +251,7 @@ def build_default_tool_registry(
     workspace = Path(workspace_root).resolve()
     settings = settings or get_settings()
     ctx = execution_context or ExecutionContext()
-    exec_engine = executor or Executor(
-        backend=settings.review_agent_executor_backend,
-        preview_chars=settings.review_agent_command_preview_chars,
-        task_image=settings.review_agent_task_image,
-        docker_network=settings.review_agent_docker_network,
-    )
+    exec_engine = executor or Executor.from_settings(settings)
     runner = CommandRunner(exec_engine)
     tools = [
         _tool(
@@ -377,12 +372,7 @@ def build_reviewer_tool_registry(
     workspace = Path(workspace_root).resolve()
     settings = settings or get_settings()
     ctx = execution_context or ExecutionContext()
-    exec_engine = executor or Executor(
-        backend=settings.review_agent_executor_backend,
-        preview_chars=settings.review_agent_command_preview_chars,
-        task_image=settings.review_agent_task_image,
-        docker_network=settings.review_agent_docker_network,
-    )
+    exec_engine = executor or Executor.from_settings(settings)
     runner = CommandRunner(exec_engine)
     tools = [
         _tool(
@@ -804,6 +794,7 @@ def _run_command(workspace: Path, settings: Settings, runner: CommandRunner, ctx
             run_id=ctx.run_id,
             call_id=ctx.call_id,
             workspace_revision=ctx.workspace_revision,
+            workspace=workspace,
         )
         _store_command_meta(ctx, runner)
         meta = ctx.last_execution_meta
@@ -923,6 +914,8 @@ def _run_skill_script(
             run_id=ctx.run_id,
             call_id=ctx.call_id,
             workspace_revision=ctx.workspace_revision,
+            workspace=workspace,
+            trusted_script=script,
         )
         _store_command_meta(ctx, runner)
         meta = ctx.last_execution_meta

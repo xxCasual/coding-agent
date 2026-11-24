@@ -407,12 +407,13 @@ def _run_git(
     env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     completed = subprocess.run(
-        ["git", *args],
+        ["git", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", *args],
         cwd=cwd,
         capture_output=True,
         text=True,
         check=False,
-        env=env,
+        env={**(os.environ if env is None else env), "GIT_CONFIG_NOSYSTEM": "1",
+             "GIT_CONFIG_GLOBAL": os.devnull},
     )
     if check and completed.returncode != 0:
         raise WorkspaceError(

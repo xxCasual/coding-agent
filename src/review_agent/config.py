@@ -115,14 +115,17 @@ class Settings(BaseSettings):
         description="Project commands default to docker. Set host for explicit local-dev / pytest.",
     )
     review_agent_task_image: str = Field(
-        default="python:3.12-slim", alias="REVIEW_AGENT_TASK_IMAGE"
+        default="review-agent-task:dev", alias="REVIEW_AGENT_TASK_IMAGE"
     )
     review_agent_command_preview_chars: int = Field(
         default=6000, alias="REVIEW_AGENT_COMMAND_PREVIEW_CHARS"
     )
-    review_agent_docker_network: str = Field(
+    review_agent_docker_network: Literal["none"] = Field(
         default="none", alias="REVIEW_AGENT_DOCKER_NETWORK"
     )
+    review_agent_docker_memory: str = Field(default="1g", alias="REVIEW_AGENT_DOCKER_MEMORY")
+    review_agent_docker_cpus: float = Field(default=1.0, gt=0, alias="REVIEW_AGENT_DOCKER_CPUS")
+    review_agent_docker_pids: int = Field(default=128, gt=0, alias="REVIEW_AGENT_DOCKER_PIDS")
     review_agent_skills_enabled: bool = Field(
         default=True,
         alias="REVIEW_AGENT_SKILLS_ENABLED",

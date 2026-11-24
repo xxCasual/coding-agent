@@ -90,12 +90,7 @@ class AgentRuntime:
         self.workspace_manager.register(self.workspace_id, self.workspace_root)
         trusted_memory = memory_root or self.workspace_manager.memory_root_for(self.workspace_id)
         self.execution_context = ExecutionContext()
-        self.executor = executor or Executor(
-            backend=self.settings.review_agent_executor_backend,
-            preview_chars=self.settings.review_agent_command_preview_chars,
-            task_image=self.settings.review_agent_task_image,
-            docker_network=self.settings.review_agent_docker_network,
-        )
+        self.executor = executor or Executor.from_settings(self.settings)
         self.skill_loader = _skill_loader_for(self.workspace_root, self.settings)
         self._tool_registry_factory = tool_registry_factory or build_default_tool_registry
         self._injected_tool_registry = tool_registry

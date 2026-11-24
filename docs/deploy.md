@@ -12,7 +12,16 @@
 | conda `review-agent` | 日常开发、CLI、本机 API | `PYTHONPATH=src`；Postgres/Redis 仍建议用 Compose 提供 |
 | Compose 仅 `postgres`/`redis` | 数据层 | 与 conda API/worker 共用 |
 
-默认执行后端是 Docker：`REVIEW_AGENT_EXECUTOR_BACKEND=docker`。显式本机开发或旧 PR 验证工具才设 `host`。pytest 会强制 host。
+本机 API/worker 的默认执行后端是 Docker，先构建任务镜像。Compose 数据服务可与本机 API/worker 一起运行。
+
+```bash
+docker build -f Dockerfile.task -t review-agent-task:dev .
+docker compose up -d postgres redis
+```
+
+任务进程使用非 root、断网容器，根文件系统及 Git 元数据只读。容器内的 `/workspace` 来自本轮副本，`/tmp` 来自限额内存盘。默认资源上限为 1 GiB、1 CPU、128 PID 和 30 秒命令超时。变更启动参数时可设 `REVIEW_AGENT_DOCKER_MEMORY`、`REVIEW_AGENT_DOCKER_CPUS` 和 `REVIEW_AGENT_DOCKER_PIDS`。镜像需预拉取或构建，任务执行阶段禁止下载和向容器传入宿主机环境变量。
+
+允许的 Skill 入口脚本和独立验收脚本按需只读挂载。独立验收中的任务副本也是只读的。常规代码补丁由可信编排进程按工作区路径校验后应用，模型决策与 Reviewer 编排在任务容器外。默认容器边界面向单人可信部署中的任务隔离。
 
 ## 环境变量
 
@@ -136,7 +145,7 @@ PYTHONPATH=src REVIEW_AGENT_CELERY_BROKER=redis://localhost:6379/0 \
 
 ## Compose 一键 Demo
 
-容器内路径与宿主机不同：Compose 使用 `REVIEW_AGENT_DATA_ROOT=/var/lib/review-agent`（named volume），workspace 登记为容器内 `/app/eval/samples/...`，由 `scripts/compose-seed-registry.py` 在 API 启动时写入。执行器为 `host`（容器内直接跑命令，不嵌套 Docker）。
+Compose 应用镜像使用 `REVIEW_AGENT_DATA_ROOT=/var/lib/review-agent` 和容器内的预登记样例。该演示的命令由 worker 进程直接运行，适用于可信样例。需要任务级容器限制时，采用上面的 Compose 数据层加本机 API/worker 路径。
 
 1. 准备密钥：
 
@@ -181,7 +190,7 @@ docker compose up -d postgres redis
 
 | Compose 变量 | 值 | 说明 |
 | --- | --- | --- |
-| `REVIEW_AGENT_EXECUTOR_BACKEND` | `host` | 容器内不能嵌套 `docker run` |
+| `REVIEW_AGENT_EXECUTOR_BACKEND` | `host` | 内置演示 worker 直接运行可信样例命令 |
 | `REVIEW_AGENT_DATA_ROOT` | `/var/lib/review-agent` | 与 conda 的 `~/.review-agent` 分离 |
 | `REVIEW_AGENT_MCP_SERVERS` | `${REVIEW_AGENT_MCP_SERVERS:-[]}` | 段 1 默认关闭；段 2 在 `.env` 设置 JSON 即可覆盖 `compose.yaml` |
 | `REVIEW_AGENT_APPROVAL_MODE` | 默认 `confirm`（不在 compose 里改） | Web 点「允许」；`compose-demo-run.py` 经 API 自动 allow |
