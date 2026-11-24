@@ -35,13 +35,16 @@ def test_whole_request_budgets_mode_and_tools_but_keeps_latest_user(tmp_path: Pa
         )
 
 
-def test_large_run_output_keeps_tail_and_can_read_middle_by_line(tmp_path: Path) -> None:
+@pytest.mark.parametrize("optimize", [True, False])
+def test_large_run_output_keeps_middle_error_and_can_read_by_line(tmp_path: Path, optimize: bool) -> None:
     sample = _tiny_sample(tmp_path)
     hidden = _hidden_ok(tmp_path)
     script = (
         "print('START'); "
         "[print('line ' + str(i) + ' ' + 'x'*90) for i in range(400)]; "
-        "print('AssertionError: final diagnostic')"
+        "print('AssertionError: middle diagnostic'); "
+        "[print('after ' + 'y'*90) for _ in range(400)]; "
+        "print('FINISH')"
     )
     model = FakeAsyncModelClient([
         ModelTurnResult(tool_calls=[ToolCall(name="run_command", call_id="verbose", arguments={
@@ -56,12 +59,14 @@ def test_large_run_output_keeps_tail_and_can_read_middle_by_line(tmp_path: Path)
         _patch_turn(GOOD_PATCH),
         ModelTurnResult(content="Done"),
     ])
+    settings = _settings(tmp_path).model_copy(update={"review_agent_context_optimization": optimize})
     outcome = run_eval_task(_task(tmp_path, hidden), variant="baseline", repo_root=tmp_path,
-                            sample_root=sample, settings=_settings(tmp_path), model_client=model)
+                            sample_root=sample, settings=settings, model_client=model)
     assert outcome.delivery_passed
     preview = next(message.content for message in model.seen_messages[1] if message.role == "tool")
-    assert len(preview) <= 4000
-    assert "START" in preview and "AssertionError: final diagnostic" in preview
+    assert (len(preview) <= 4000) is optimize
+    assert "START" in preview and "FINISH" in preview
+    assert "AssertionError: middle diagnostic" in preview
     assert "Log references: commands/verbose/stdout.log" in preview
     middle = next(message.content for message in model.seen_messages[2]
                   if message.provider_call_id == "middle")

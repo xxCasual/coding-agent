@@ -134,7 +134,7 @@ class Settings(BaseSettings):
     review_agent_context_optimization: bool = Field(
         default=True,
         alias="REVIEW_AGENT_CONTEXT_OPTIMIZATION",
-        description="When false, skip history summaries and changed-file snippet injection.",
+        description="When false, keep longer bounded tool observations and skip repair folds and source snippets.",
     )
     review_agent_skills_extra_roots: str = Field(
         default="",

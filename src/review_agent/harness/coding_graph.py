@@ -1195,9 +1195,10 @@ def _persist_tool_result(
     output = result.observation()
     root = _artifact_root(deps)
     references = log_references(root, result.artifact_refs)
-    if len(output) > 4000 and not references and root is not None:
+    limit = 4000 if deps.context_assembler.optimize else 12_000
+    if len(output) > limit and not references and root is not None:
         references = [store_observation(root, tool_call.call_id, output)]
-    observation = mark_truncated_observation(output, references=references)
+    observation = mark_truncated_observation(output, references=references, limit=limit)
     deps.store.complete_tool_execution(tool_call.call_id, result, execution_meta=meta or None)
     provider_id = tool_call.provider_call_id or tool_call.call_id
     deps.store.append_message(

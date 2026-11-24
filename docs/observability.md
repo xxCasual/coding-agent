@@ -17,7 +17,7 @@ The summary includes elapsed time, active attempt time, approval wait, per-span 
 
 The context assembly span records the estimated input, available budget, and omitted or shortened message count. Model spans record provider-reported usage when available. The estimate measures serialized request size and uses an approximation for tokens.
 
-Long stdout and stderr remain available under the run's command artifacts. The model sees a preview with the beginning, tail, recognizable errors, and run-local references. It can call `read_run_log` with a reference and a line range. Older repair attempts carry the failed version, tracked edits, failure and log references in a compact record. The latest repair prompt stays in the conversation.
+Long stdout and stderr remain available under the run's command artifacts. The model sees a preview with the beginning, tail, recognizable errors from throughout the log, and run-local references. It can call `read_run_log` with a reference and a line range. Older repair attempts carry the failed version, tracked edits, failure and log references in a compact record. The latest repair prompt stays in the conversation. The comparison control keeps observations up to 12,000 characters and disables repair folding and source snippets. Both settings enforce the overall request budget.
 
 ## Local Langfuse
 
