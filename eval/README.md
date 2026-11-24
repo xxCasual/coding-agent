@@ -34,7 +34,7 @@ uv run --extra dev review-agent eval-preflight --manifest eval/manifests/formal.
   --out eval/results/preflight-formal.json
 ```
 
-Preflight checks that the original snapshot fails hidden acceptance, the reference passes the public and private checks, and the regression checks pass on both versions. It also verifies the frozen input hash. [Recorded preflight](../docs/validation/eval-corpus-20261125.json)
+Preflight checks that a collected visible test fails on the original snapshot and that independent hidden acceptance reproduces the failure. The reference passes both checks, and the regression checks pass on both versions. Preflight also verifies the frozen input hash. [Recorded preflight](../docs/validation/eval-corpus-20261125.json)
 
 ## Delivery evaluation
 

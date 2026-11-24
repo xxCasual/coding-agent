@@ -15,7 +15,7 @@ from review_agent.eval.acceptance import run_hidden_acceptance
 from review_agent.eval.models import EvalTask, UpstreamSource
 from review_agent.eval.snapshot import load_manifest, materialize_sample
 from review_agent.harness.workspace_revision import compute_workspace_revision
-from review_agent.services.executor import Executor
+from review_agent.services.executor import ExecutionResult, ExecutionStatus, Executor
 
 VISIBLE_TEST_NAME = "coding_eval_visible.py"
 _REPOSITORY = re.compile(r"https://github\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+\.git\Z")
@@ -109,12 +109,12 @@ def prepare_upstream(source: UpstreamSource, data_root: Path) -> tuple[Path, Pat
     return base, reference
 
 
-def _all_pass(executor: Executor, root: Path, checks: tuple[tuple[str, ...], ...]) -> tuple[bool, str]:
+def _first_failure(executor: Executor, root: Path, checks: tuple[tuple[str, ...], ...]) -> ExecutionResult | None:
     for argv in checks:
         result = executor.run(list(argv), cwd=root, timeout=45)
         if not result.success:
-            return False, (result.stderr or result.stdout)[-700:]
-    return bool(checks), ""
+            return result
+    return None
 
 
 def preflight_task(task: EvalTask, repo_root: Path, settings: Settings) -> dict:
@@ -138,21 +138,41 @@ def preflight_task(task: EvalTask, repo_root: Path, settings: Settings) -> dict:
         executor = Executor.from_settings(settings, artifact_root=root / "checks")
         before = run_hidden_acceptance(task.hidden_script, base, executor=executor)
         after = run_hidden_acceptance(task.hidden_script, fixed, executor=executor)
-        base_regression, base_error = _all_pass(executor, base, task.regression_checks)
-        fixed_regression, fixed_error = _all_pass(executor, fixed, task.regression_checks)
-        visible, visible_error = _all_pass(executor, fixed, task.visible_checks)
+        base_regression_error = _first_failure(executor, base, task.regression_checks)
+        fixed_regression_error = _first_failure(executor, fixed, task.regression_checks)
+        base_visible_error = _first_failure(executor, base, task.visible_checks)
+        fixed_visible_error = _first_failure(executor, fixed, task.visible_checks)
+        base_regression = bool(task.regression_checks) and base_regression_error is None
+        fixed_regression = bool(task.regression_checks) and fixed_regression_error is None
+        visible = bool(task.visible_checks) and fixed_visible_error is None
+        base_visible_exit = base_visible_error.returncode if base_visible_error else None
+        # pytest exit 1 indicates a collected test failed, while 2 includes collection errors.
+        baseline_visible_failure = (
+            base_visible_error is not None
+            and base_visible_error.status == ExecutionStatus.FAILED
+            and base_visible_exit not in {125, 126, 127}
+            and (task.visible_test is None or base_visible_exit == 1)
+        )
         reproducible_failure = not before.passed and not before.could_not_run
         hashes_match = not task.tree_hash or task.tree_hash == source_hash
+        errors = [
+            (item.stderr or item.stdout)[-700:] for item in
+            (base_regression_error, fixed_regression_error, fixed_visible_error) if item is not None
+        ]
+        if not baseline_visible_failure:
+            errors.append(f"Visible checks did not reproduce an expected test failure (exit={base_visible_exit}).")
+        if not after.passed:
+            errors.append((after.stderr or after.stdout)[-700:])
         return {
             "task_id": task.task_id, "difficulty": task.difficulty,
             "tree_hash": source_hash, "candidate_hash": final_hash,
             "baseline_failure": reproducible_failure, "reference_pass": after.passed,
             "base_regression": base_regression, "fixed_regression": fixed_regression,
+            "baseline_visible_failure": baseline_visible_failure, "baseline_visible_exit": base_visible_exit,
             "visible_pass": visible, "frozen_hash_match": hashes_match,
             "passed": all((reproducible_failure, after.passed, base_regression, fixed_regression,
-                           visible, hashes_match)),
-            "errors": [message for message in (base_error, fixed_error, visible_error,
-                       None if after.passed else (after.stderr or after.stdout)[-700:]) if message],
+                           baseline_visible_failure, visible, hashes_match)),
+            "errors": errors,
         }
 
 
