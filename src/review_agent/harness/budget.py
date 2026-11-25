@@ -58,9 +58,12 @@ class BudgetLedger:
             raise BudgetError("Invalid request ledger")
         for item in entries:
             self._money(item["accounted_cny"])
+        prices = data["peak_cny_per_million"]
         for key in ("input", "output"):
-            if self._money(data["peak_cny_per_million"][key]) <= 0:
+            if self._money(prices[key]) <= 0:
                 raise BudgetError("Unknown pricing")
+        if "cached_input" in prices and not 0 < self._money(prices["cached_input"]) <= self._money(prices["input"]):
+            raise BudgetError("Invalid cached input price")
 
     def _write(self, data):
         fd, name = tempfile.mkstemp(prefix=".budget-", dir=self.path.parent)
@@ -125,7 +128,13 @@ class BudgetLedger:
         with self._locked() as data:
             item = next(item for item in data["requests"] if item["id"] == request_id)
             prices = item["peak_cny_per_million"]
-            cost = (prompt * self._money(prices["input"]) + completion * self._money(prices["output"])) / 1_000_000
+            input_cost = prompt * self._money(prices["input"])
+            hit, miss = field("prompt_cache_hit_tokens"), field("prompt_cache_miss_tokens")
+            if all(type(value) is int and value >= 0 for value in (hit, miss)) and hit + miss == prompt:
+                item.update(prompt_cache_hit_tokens=hit, prompt_cache_miss_tokens=miss)
+                if "cached_input" in prices:
+                    input_cost = hit * self._money(prices["cached_input"]) + miss * self._money(prices["input"])
+            cost = (input_cost + completion * self._money(prices["output"])) / 1_000_000
             item.update(prompt_tokens=prompt, completion_tokens=completion, accounted_cny=float(cost),
                         state="usage_peak_price_upper_estimate", response_model=response_model)
             self._write(data)

@@ -404,6 +404,31 @@ def test_budget_rejects_oversize_invalid_ledger_and_unpriced_model(tmp_path):
             guard.reserve(profile, {})
 
 
+@pytest.mark.parametrize(("hit", "miss", "expected"), [(80, 20, 0.0002032), (81, 20, 0.00036)])
+def test_budget_uses_cache_prices_only_for_consistent_provider_usage(tmp_path, hit, miss, expected):
+    import json
+    from openai.types import CompletionUsage
+    from review_agent.harness.budget import BudgetLedger
+
+    settings = _budget_settings(tmp_path)
+    path = tmp_path / "budget.json"
+    data = json.loads(path.read_text())
+    data["peak_cny_per_million"]["cached_input"] = 0.04
+    path.write_text(json.dumps(data))
+    guard = BudgetLedger(str(path))
+    request_id = guard.reserve(settings.get_model_profile(), {})
+    reserved = json.loads(path.read_text())["requests"][-1]
+    assert reserved["accounted_cny"] == 0.5
+    usage = CompletionUsage.model_validate({
+        "prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120,
+        "prompt_cache_hit_tokens": hit, "prompt_cache_miss_tokens": miss,
+    })
+    guard.settle(request_id, usage, "deepseek-flash")
+    settled = json.loads(path.read_text())["requests"][-1]
+    assert settled["accounted_cny"] == pytest.approx(expected)
+    assert settled.get("prompt_cache_hit_tokens") == (hit if hit + miss == 100 else None)
+
+
 def test_budget_concurrent_reservations_do_not_overspend(tmp_path):
     import json
     from concurrent.futures import ThreadPoolExecutor
