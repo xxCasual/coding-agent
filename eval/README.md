@@ -73,6 +73,8 @@ The context comparison keeps the test loop and both task budgets fixed for each 
 
 The November 25 DeepSeek Flash pilot finished all 18 attempts. The context comparison finished all 12 attempts and observed zero multi-repair pairs. The formal run recorded 66 of 96 attempts before the shared ¥10 ledger could no longer reserve ¥0.50. All 22 scored formal tasks have results for all three arms. The repository retains the ten unscored task IDs and the original protocol. To resume a budget-interrupted run under a renewed budget, use the commit in its recorded protocol and the existing local output directory so scored attempts are reused. [Pilot](../docs/validation/eval-pilot-20261125.json) · [Context](../docs/validation/eval-context-20261125.json) · [Formal](../docs/validation/eval-formal-20261125.json)
 
+The frozen resume checkout passed preflight for all 32 tasks while loading the 66 scored attempts. Its first outstanding attempt was `up-fastapi-header-error-location` in the `test-loop` arm. The dry run stopped before invoking the model. [Resume audit](../docs/validation/eval-resume-20261125.json)
+
 ### Controlled repair-history replay
 
 The replay drives six frozen local tasks through three failed acceptance checks per arm. Both arms start with the same broken snapshot, two scripted unsuccessful edits, and full pytest diagnostic logs from the offline task image. The report measures the serialized messages and tool definitions immediately after the third failure and verifies that the run preserves the recent repair and both earlier repair attempts.

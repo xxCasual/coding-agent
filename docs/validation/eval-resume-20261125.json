@@ -1,0 +1,15 @@
+{
+  "frozen_commit": "4136fca1e7b7a283db10ddb5e6254d547406897a",
+  "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+  "journal_sha256": "c5bf38db7d78afa3f2fdd8e507b0a8ea6da841e0ab39b7d79b3dc7f532228186",
+  "verified_corpus_tasks": 32,
+  "preserved_attempts": 66,
+  "remaining_attempts": 30,
+  "first_remaining_attempt": {
+    "task_id": "up-fastapi-header-error-location",
+    "arm": "test-loop"
+  },
+  "validation": "Ran the frozen matrix preflight against a copy of the scored journal and stopped at entry to the first outstanding attempt.",
+  "original_journal_and_ledger_unchanged": true,
+  "provider_calls": 0
+}
