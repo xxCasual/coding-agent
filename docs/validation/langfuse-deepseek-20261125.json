@@ -1,0 +1,179 @@
+{
+  "langfuse_version": "4.85.0",
+  "model": "deepseek-flash",
+  "runs": [
+    {
+      "phase": "pilot",
+      "task_id": "dev-fs-fix-quantity",
+      "arm": "full",
+      "outcome": "success",
+      "summary": {
+        "run_id": "e8eed33a-e6ba-40e4-b6b2-a4c76bcfae2d",
+        "trace_id": "580508fadb93d2fee57cb04b52eea6eb",
+        "status": "succeeded",
+        "elapsed_ms": 12502.659,
+        "active_attempt_ms": 11962.442,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 7,
+            "p50_ms": 0.638,
+            "p95_ms": 2.458
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 1.778,
+            "p95_ms": 1.778
+          },
+          "model": {
+            "count": 8,
+            "p50_ms": 1381.501,
+            "p95_ms": 1528.986
+          },
+          "reviewer": {
+            "count": 1,
+            "p50_ms": 834.203,
+            "p95_ms": 834.203
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 11962.442,
+            "p95_ms": 11962.442
+          },
+          "tool": {
+            "count": 8,
+            "p50_ms": 10.824,
+            "p95_ms": 538.808
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 556.86,
+            "p95_ms": 556.86
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 547.2,
+            "p95_ms": 547.2
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.017,
+            "p95_ms": 0.017
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.009,
+            "p95_ms": 0.009
+          }
+        },
+        "tool_calls": 8,
+        "tool_failures": 0,
+        "tool_failure_rate": 0.0,
+        "model_calls": 8,
+        "usage": {
+          "input_tokens": {
+            "known_total": 28999,
+            "known_calls": 8
+          },
+          "output_tokens": {
+            "known_total": 561,
+            "known_calls": 8
+          },
+          "estimated_cost": {
+            "known_total": 0.06248599999999999,
+            "known_calls": 8
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {}
+      },
+      "verified_observations_returned": 32
+    },
+    {
+      "phase": "context",
+      "task_id": "up-fastapi-computed-openapi",
+      "arm": "context-on",
+      "outcome": "model_protocol",
+      "summary": {
+        "run_id": "201927e3-f747-4627-8483-3757b89dbb58",
+        "trace_id": "8030fb4cb32248c1467311c7d7b7cc31",
+        "status": "failed",
+        "elapsed_ms": 18600.702,
+        "active_attempt_ms": 17704.403,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 11,
+            "p50_ms": 0.295,
+            "p95_ms": 0.705
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 3.948,
+            "p95_ms": 3.948
+          },
+          "model": {
+            "count": 11,
+            "p50_ms": 1360.506,
+            "p95_ms": 1734.587
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 17704.403,
+            "p95_ms": 17704.403
+          },
+          "tool": {
+            "count": 15,
+            "p50_ms": 33.403,
+            "p95_ms": 610.932
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.019,
+            "p95_ms": 0.019
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.009,
+            "p95_ms": 0.009
+          }
+        },
+        "tool_calls": 15,
+        "tool_failures": 1,
+        "tool_failure_rate": 0.06666666666666667,
+        "model_calls": 11,
+        "usage": {
+          "input_tokens": {
+            "known_total": 43779,
+            "known_calls": 11
+          },
+          "output_tokens": {
+            "known_total": 1007,
+            "known_calls": 11
+          },
+          "estimated_cost": {
+            "known_total": 0.095614,
+            "known_calls": 11
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "run.attempt": 1,
+          "tool": 1,
+          "invalid_tool_arguments": 1
+        }
+      },
+      "verified_observations_returned": 43
+    }
+  ]
+}

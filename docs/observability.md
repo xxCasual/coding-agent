@@ -58,3 +58,5 @@ The script uses the configured Docker task image for commands and a scripted mod
 | Docker command timeout | `tool` records `timed_out` with `timeout` | Check the command timeout and its stored log. The script completes on the next model turn. |
 
 The self-hosted Langfuse API returned 19, 12 and 12 observations for these three runs respectively. The JSON includes latency, tool counts, failure signals and usage coverage for each run. [Diagnostic evidence](validation/langfuse-diagnostics-20261125.json)
+
+Two real DeepSeek Flash runs were also uploaded to the self-hosted instance. The passing pilot delivery returned 32 observations. The context run that stopped on invalid model tool arguments returned 43. Both reports include provider Token usage and trace identifiers. [Real-model traces](validation/langfuse-deepseek-20261125.json)
