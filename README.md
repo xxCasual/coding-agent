@@ -20,7 +20,7 @@
 | Test Loop | 待测 | 待测 | 待测 | 待测 |
 | Full Harness | 待测 | 待测 | 待测 | 待测 |
 
-真实模型的 6 题试点、32 题三组对照及 6 题上下文配对实验待运行。历史成绩见下方验证记录。
+6 题 DeepSeek Flash 试点已完成。Baseline 和 Test Loop 各通过 5/6，Full Harness 通过 6/6。32 题正式对照和 6 题上下文配对仍待出结果。 [试点记录](docs/validation/eval-pilot-20261125.json)
 
 截至 2026-09-24，R1–R4 的 Coding Agent 增量改造已交付：审查目标、任务模式、协作展示和预算内真实场景已接入现有架构。**R2 PostgreSQL 实库补验和本机 API/worker/CLI/Web 链路已通过**，并完成小型 FastAPI 真实开发与规划；过程中的缺陷及修复见 [完整链路报告](docs/fullstack-validation.md)。
 

@@ -1,0 +1,3062 @@
+{
+  "recorded_at": "2026-11-25T10:22:14+08:00",
+  "protocol": {
+    "design": "harness",
+    "commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+    "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+    "manifest_sha256": "557a52528c577c094fdd66f79f365650dd103e29ebe1b86d77f1501da49b13a9",
+    "profile": {
+      "id": "deepseek",
+      "base_url": "https://api.deepseek.com",
+      "model": "deepseek-flash",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "protocol_mode": "native_tools",
+      "timeout_seconds": 45.0,
+      "max_retries": 1,
+      "context_window_tokens": null,
+      "price_input_per_1m": 2.0,
+      "price_output_per_1m": 8.0,
+      "price_as_of": "2026-11-25",
+      "verified": false
+    },
+    "executor": {
+      "network": "none",
+      "cpu": 1.0,
+      "memory": "1g",
+      "pids": 128,
+      "timeout_s": 30,
+      "command_preview_chars": 6000
+    },
+    "reviewer_max_steps": 6,
+    "context_reserve_output_tokens": 4096,
+    "tasks": [
+      {
+        "task_id": "dev-fs-fix-quantity",
+        "tree_hash": "50acd3c7371c675c725e1d3a",
+        "budget": {
+          "max_steps": 24,
+          "max_verification_repairs": 2
+        }
+      },
+      {
+        "task_id": "dev-llm-feat-auth-error",
+        "tree_hash": "3412e42cde67ce78e7b2705f",
+        "budget": {
+          "max_steps": 24,
+          "max_verification_repairs": 2
+        }
+      },
+      {
+        "task_id": "pilot-starlette-custom-status",
+        "tree_hash": "b7cf9fa03c84e4f931f5ee21",
+        "budget": {
+          "max_steps": 24,
+          "max_verification_repairs": 2
+        }
+      },
+      {
+        "task_id": "pilot-starlette-etag-wildcard",
+        "tree_hash": "3c099e60ddfc9010e4cac729",
+        "budget": {
+          "max_steps": 24,
+          "max_verification_repairs": 2
+        }
+      },
+      {
+        "task_id": "pilot-note-cursor-page",
+        "tree_hash": "e14c81b6da20b9dd8b85ade1",
+        "budget": {
+          "max_steps": 32,
+          "max_verification_repairs": 5
+        }
+      },
+      {
+        "task_id": "pilot-adapter-stream-fragments",
+        "tree_hash": "3412e42cde67ce78e7b2705f",
+        "budget": {
+          "max_steps": 32,
+          "max_verification_repairs": 5
+        }
+      }
+    ],
+    "arms": [
+      {
+        "name": "baseline",
+        "variant": "baseline",
+        "context_optimization": true
+      },
+      {
+        "name": "test-loop",
+        "variant": "test-loop",
+        "context_optimization": true
+      },
+      {
+        "name": "full",
+        "variant": "full",
+        "context_optimization": true
+      }
+    ]
+  },
+  "summary": {
+    "design": "harness",
+    "expected_attempts": 18,
+    "arms": {
+      "baseline": {
+        "attempts": 6,
+        "successes": 5,
+        "completion_rate": 0.8333333333333334,
+        "delivery_attempts": 6,
+        "delivery_passes": 5,
+        "first_attempt_delivery_rate": 0.8333333333333334,
+        "artifact_passes": 5,
+        "runs_succeeded": 6,
+        "outcomes": {
+          "success": 5,
+          "verification": 1
+        },
+        "by_variant": {
+          "baseline": {
+            "total": 6,
+            "success": 5
+          }
+        },
+        "metrics": {
+          "attempts": 6,
+          "delivery_passes": 5,
+          "artifact_passes": 5,
+          "runs_succeeded": 6,
+          "mean_tool_calls": {
+            "mean": 11.166666666666666,
+            "known": 6,
+            "attempts": 6
+          },
+          "mean_elapsed_ms": {
+            "mean": 14553.712798495932,
+            "known": 6,
+            "attempts": 6
+          },
+          "mean_input_tokens": {
+            "mean": 28928.833333333332,
+            "known": 6,
+            "attempts": 6
+          },
+          "mean_output_tokens": {
+            "mean": 1023.1666666666666,
+            "known": 6,
+            "attempts": 6
+          },
+          "failure_codes": {},
+          "estimated_cost_by_currency": {
+            "CNY": {
+              "mean": 0.066043,
+              "known": 6,
+              "attempts": 6
+            }
+          },
+          "outcomes": {
+            "success": 5,
+            "verification": 1
+          }
+        },
+        "by_difficulty": {
+          "L1": {
+            "attempts": 3,
+            "delivery_passes": 3,
+            "artifact_passes": 3,
+            "runs_succeeded": 3,
+            "mean_tool_calls": {
+              "mean": 11.333333333333334,
+              "known": 3,
+              "attempts": 3
+            },
+            "mean_elapsed_ms": {
+              "mean": 13367.754583324617,
+              "known": 3,
+              "attempts": 3
+            },
+            "mean_input_tokens": {
+              "mean": 27062.666666666668,
+              "known": 3,
+              "attempts": 3
+            },
+            "mean_output_tokens": {
+              "mean": 826.3333333333334,
+              "known": 3,
+              "attempts": 3
+            },
+            "failure_codes": {},
+            "estimated_cost_by_currency": {
+              "CNY": {
+                "mean": 0.060736,
+                "known": 3,
+                "attempts": 3
+              }
+            },
+            "outcomes": {
+              "success": 3
+            }
+          },
+          "L2": {
+            "attempts": 2,
+            "delivery_passes": 1,
+            "artifact_passes": 1,
+            "runs_succeeded": 2,
+            "mean_tool_calls": {
+              "mean": 9.5,
+              "known": 2,
+              "attempts": 2
+            },
+            "mean_elapsed_ms": {
+              "mean": 15202.540458005387,
+              "known": 2,
+              "attempts": 2
+            },
+            "mean_input_tokens": {
+              "mean": 24815,
+              "known": 2,
+              "attempts": 2
+            },
+            "mean_output_tokens": {
+              "mean": 1077,
+              "known": 2,
+              "attempts": 2
+            },
+            "failure_codes": {},
+            "estimated_cost_by_currency": {
+              "CNY": {
+                "mean": 0.058246,
+                "known": 2,
+                "attempts": 2
+              }
+            },
+            "outcomes": {
+              "success": 1,
+              "verification": 1
+            }
+          },
+          "L3": {
+            "attempts": 1,
+            "delivery_passes": 1,
+            "artifact_passes": 1,
+            "runs_succeeded": 1,
+            "mean_tool_calls": {
+              "mean": 14,
+              "known": 1,
+              "attempts": 1
+            },
+            "mean_elapsed_ms": {
+              "mean": 16813.93212499097,
+              "known": 1,
+              "attempts": 1
+            },
+            "mean_input_tokens": {
+              "mean": 42755,
+              "known": 1,
+              "attempts": 1
+            },
+            "mean_output_tokens": {
+              "mean": 1506,
+              "known": 1,
+              "attempts": 1
+            },
+            "failure_codes": {},
+            "estimated_cost_by_currency": {
+              "CNY": {
+                "mean": 0.09755799999999999,
+                "known": 1,
+                "attempts": 1
+              }
+            },
+            "outcomes": {
+              "success": 1
+            }
+          }
+        }
+      },
+      "test-loop": {
+        "attempts": 6,
+        "successes": 5,
+        "completion_rate": 0.8333333333333334,
+        "delivery_attempts": 6,
+        "delivery_passes": 5,
+        "first_attempt_delivery_rate": 0.8333333333333334,
+        "artifact_passes": 5,
+        "runs_succeeded": 6,
+        "outcomes": {
+          "success": 5,
+          "verification": 1
+        },
+        "by_variant": {
+          "test-loop": {
+            "total": 6,
+            "success": 5
+          }
+        },
+        "metrics": {
+          "attempts": 6,
+          "delivery_passes": 5,
+          "artifact_passes": 5,
+          "runs_succeeded": 6,
+          "mean_tool_calls": {
+            "mean": 11.166666666666666,
+            "known": 6,
+            "attempts": 6
+          },
+          "mean_elapsed_ms": {
+            "mean": 15395.086861186428,
+            "known": 6,
+            "attempts": 6
+          },
+          "mean_input_tokens": {
+            "mean": 28190.333333333332,
+            "known": 6,
+            "attempts": 6
+          },
+          "mean_output_tokens": {
+            "mean": 1217,
+            "known": 6,
+            "attempts": 6
+          },
+          "failure_codes": {},
+          "estimated_cost_by_currency": {
+            "CNY": {
+              "mean": 0.06611666666666667,
+              "known": 6,
+              "attempts": 6
+            }
+          },
+          "outcomes": {
+            "success": 5,
+            "verification": 1
+          }
+        },
+        "by_difficulty": {
+          "L1": {
+            "attempts": 3,
+            "delivery_passes": 3,
+            "artifact_passes": 3,
+            "runs_succeeded": 3,
+            "mean_tool_calls": {
+              "mean": 8.333333333333334,
+              "known": 3,
+              "attempts": 3
+            },
+            "mean_elapsed_ms": {
+              "mean": 11973.134708357975,
+              "known": 3,
+              "attempts": 3
+            },
+            "mean_input_tokens": {
+              "mean": 17784,
+              "known": 3,
+              "attempts": 3
+            },
+            "mean_output_tokens": {
+              "mean": 712,
+              "known": 3,
+              "attempts": 3
+            },
+            "failure_codes": {},
+            "estimated_cost_by_currency": {
+              "CNY": {
+                "mean": 0.041264,
+                "known": 3,
+                "attempts": 3
+              }
+            },
+            "outcomes": {
+              "success": 3
+            }
+          },
+          "L2": {
+            "attempts": 2,
+            "delivery_passes": 1,
+            "artifact_passes": 1,
+            "runs_succeeded": 2,
+            "mean_tool_calls": {
+              "mean": 14,
+              "known": 2,
+              "attempts": 2
+            },
+            "mean_elapsed_ms": {
+              "mean": 19563.16018803045,
+              "known": 2,
+              "attempts": 2
+            },
+            "mean_input_tokens": {
+              "mean": 34628.5,
+              "known": 2,
+              "attempts": 2
+            },
+            "mean_output_tokens": {
+              "mean": 1776,
+              "known": 2,
+              "attempts": 2
+            },
+            "failure_codes": {},
+            "estimated_cost_by_currency": {
+              "CNY": {
+                "mean": 0.083465,
+                "known": 2,
+                "attempts": 2
+              }
+            },
+            "outcomes": {
+              "success": 1,
+              "verification": 1
+            }
+          },
+          "L3": {
+            "attempts": 1,
+            "delivery_passes": 1,
+            "artifact_passes": 1,
+            "runs_succeeded": 1,
+            "mean_tool_calls": {
+              "mean": 14,
+              "known": 1,
+              "attempts": 1
+            },
+            "mean_elapsed_ms": {
+              "mean": 17324.79666598374,
+              "known": 1,
+              "attempts": 1
+            },
+            "mean_input_tokens": {
+              "mean": 46533,
+              "known": 1,
+              "attempts": 1
+            },
+            "mean_output_tokens": {
+              "mean": 1614,
+              "known": 1,
+              "attempts": 1
+            },
+            "failure_codes": {},
+            "estimated_cost_by_currency": {
+              "CNY": {
+                "mean": 0.10597799999999999,
+                "known": 1,
+                "attempts": 1
+              }
+            },
+            "outcomes": {
+              "success": 1
+            }
+          }
+        }
+      },
+      "full": {
+        "attempts": 6,
+        "successes": 6,
+        "completion_rate": 1.0,
+        "delivery_attempts": 6,
+        "delivery_passes": 6,
+        "first_attempt_delivery_rate": 1.0,
+        "artifact_passes": 6,
+        "runs_succeeded": 6,
+        "outcomes": {
+          "success": 6
+        },
+        "by_variant": {
+          "full": {
+            "total": 6,
+            "success": 6
+          }
+        },
+        "metrics": {
+          "attempts": 6,
+          "delivery_passes": 6,
+          "artifact_passes": 6,
+          "runs_succeeded": 6,
+          "mean_tool_calls": {
+            "mean": 16.166666666666668,
+            "known": 6,
+            "attempts": 6
+          },
+          "mean_elapsed_ms": {
+            "mean": 21103.559027813997,
+            "known": 6,
+            "attempts": 6
+          },
+          "mean_input_tokens": {
+            "mean": 64545.166666666664,
+            "known": 6,
+            "attempts": 6
+          },
+          "mean_output_tokens": {
+            "mean": 1681,
+            "known": 6,
+            "attempts": 6
+          },
+          "failure_codes": {},
+          "estimated_cost_by_currency": {
+            "CNY": {
+              "mean": 0.14253833333333332,
+              "known": 6,
+              "attempts": 6
+            }
+          },
+          "outcomes": {
+            "success": 6
+          }
+        },
+        "by_difficulty": {
+          "L1": {
+            "attempts": 3,
+            "delivery_passes": 3,
+            "artifact_passes": 3,
+            "runs_succeeded": 3,
+            "mean_tool_calls": {
+              "mean": 12.333333333333334,
+              "known": 3,
+              "attempts": 3
+            },
+            "mean_elapsed_ms": {
+              "mean": 16298.456972290296,
+              "known": 3,
+              "attempts": 3
+            },
+            "mean_input_tokens": {
+              "mean": 43424.666666666664,
+              "known": 3,
+              "attempts": 3
+            },
+            "mean_output_tokens": {
+              "mean": 1112,
+              "known": 3,
+              "attempts": 3
+            },
+            "failure_codes": {},
+            "estimated_cost_by_currency": {
+              "CNY": {
+                "mean": 0.09574533333333332,
+                "known": 3,
+                "attempts": 3
+              }
+            },
+            "outcomes": {
+              "success": 3
+            }
+          },
+          "L2": {
+            "attempts": 2,
+            "delivery_passes": 2,
+            "artifact_passes": 2,
+            "runs_succeeded": 2,
+            "mean_tool_calls": {
+              "mean": 17,
+              "known": 2,
+              "attempts": 2
+            },
+            "mean_elapsed_ms": {
+              "mean": 23273.649271024624,
+              "known": 2,
+              "attempts": 2
+            },
+            "mean_input_tokens": {
+              "mean": 67400,
+              "known": 2,
+              "attempts": 2
+            },
+            "mean_output_tokens": {
+              "mean": 1864,
+              "known": 2,
+              "attempts": 2
+            },
+            "failure_codes": {},
+            "estimated_cost_by_currency": {
+              "CNY": {
+                "mean": 0.149712,
+                "known": 2,
+                "attempts": 2
+              }
+            },
+            "outcomes": {
+              "success": 2
+            }
+          },
+          "L3": {
+            "attempts": 1,
+            "delivery_passes": 1,
+            "artifact_passes": 1,
+            "runs_succeeded": 1,
+            "mean_tool_calls": {
+              "mean": 26,
+              "known": 1,
+              "attempts": 1
+            },
+            "mean_elapsed_ms": {
+              "mean": 31178.68470796384,
+              "known": 1,
+              "attempts": 1
+            },
+            "mean_input_tokens": {
+              "mean": 122197,
+              "known": 1,
+              "attempts": 1
+            },
+            "mean_output_tokens": {
+              "mean": 3022,
+              "known": 1,
+              "attempts": 1
+            },
+            "failure_codes": {},
+            "estimated_cost_by_currency": {
+              "CNY": {
+                "mean": 0.26857,
+                "known": 1,
+                "attempts": 1
+              }
+            },
+            "outcomes": {
+              "success": 1
+            }
+          }
+        }
+      }
+    },
+    "observability": {
+      "known_traces": 18,
+      "attempts": 18,
+      "tool_calls": 226,
+      "tool_failures": 23,
+      "tool_failure_rate": 0.10176991150442478,
+      "failure_signals": {
+        "execution_error": 2,
+        "tool": 10,
+        "patch_apply_failed": 1,
+        "patch_hash_mismatch": 9,
+        "invalid_arguments": 1
+      }
+    }
+  },
+  "runs": [
+    {
+      "task_id": "dev-fs-fix-quantity",
+      "set": "dev",
+      "variant": "baseline",
+      "sample": "fastapi-service",
+      "tree_hash": "50acd3c7371c675c725e1d3a",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "8d55bfd5-ffde-49c9-823c-939917d85df1",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 13936,
+        "output_tokens": 599,
+        "model_latency_ms": 7153.5877080168575,
+        "estimated_cost": 0.032664000000000006,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 6,
+        "repair_rounds": 0
+      },
+      "queued_ms": 213.8895409880206,
+      "elapsed_ms": 8849.027417018078,
+      "model_latency_ms": 7153.5877080168575,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.032664000000000006,
+      "workspace_revision": "8366ff4517c133bf77205c3d",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "0c89ea2321290206aba82e8605ae4116ffda829760b93fad9d7885f3121a11b5",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "unverified",
+      "tool_calls": 8,
+      "difficulty": "L1",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "21cf4851016064acb0633dcc",
+      "failure_code": null,
+      "arm": "baseline",
+      "trace": {
+        "run_id": "8d55bfd5-ffde-49c9-823c-939917d85df1",
+        "trace_id": "eb5cbf2b5e1f201e5da722c1141e7cfe",
+        "status": "succeeded",
+        "elapsed_ms": 9060.06,
+        "active_attempt_ms": 8125.036,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 6,
+            "p50_ms": 0.271,
+            "p95_ms": 0.867
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 1.156,
+            "p95_ms": 1.156
+          },
+          "model": {
+            "count": 6,
+            "p50_ms": 1124.388,
+            "p95_ms": 1471.045
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 8125.036,
+            "p95_ms": 8125.036
+          },
+          "tool": {
+            "count": 8,
+            "p50_ms": 8.67,
+            "p95_ms": 552.431
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 5.061,
+            "p95_ms": 5.061
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.014,
+            "p95_ms": 0.014
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.005,
+            "p95_ms": 0.005
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.003,
+            "p95_ms": 0.003
+          }
+        },
+        "tool_calls": 8,
+        "tool_failures": 1,
+        "tool_failure_rate": 0.125,
+        "model_calls": 6,
+        "usage": {
+          "input_tokens": {
+            "known_total": 13936,
+            "known_calls": 6
+          },
+          "output_tokens": {
+            "known_total": 599,
+            "known_calls": 6
+          },
+          "estimated_cost": {
+            "known_total": 0.032664000000000006,
+            "known_calls": 6
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "execution_error": 1
+        }
+      }
+    },
+    {
+      "task_id": "dev-fs-fix-quantity",
+      "set": "dev",
+      "variant": "test-loop",
+      "sample": "fastapi-service",
+      "tree_hash": "50acd3c7371c675c725e1d3a",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "0f2077ca-07fc-471e-83be-685ee1595711",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 8325,
+        "output_tokens": 451,
+        "model_latency_ms": 10034.723208867945,
+        "estimated_cost": 0.020257999999999998,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 4,
+        "repair_rounds": 0
+      },
+      "queued_ms": 191.20179204037413,
+      "elapsed_ms": 11771.95104205748,
+      "model_latency_ms": 10034.723208867945,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.020257999999999998,
+      "workspace_revision": "8366ff4517c133bf77205c3d",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "0c89ea2321290206aba82e8605ae4116ffda829760b93fad9d7885f3121a11b5",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 4,
+      "difficulty": "L1",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "21cf4851016064acb0633dcc",
+      "failure_code": null,
+      "arm": "test-loop",
+      "trace": {
+        "run_id": "0f2077ca-07fc-471e-83be-685ee1595711",
+        "trace_id": "5165dfde1ade933c08167c5f30ae897c",
+        "status": "succeeded",
+        "elapsed_ms": 11894.433,
+        "active_attempt_ms": 11128.33,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 4,
+            "p50_ms": 0.214,
+            "p95_ms": 0.475
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 1.271,
+            "p95_ms": 1.271
+          },
+          "model": {
+            "count": 4,
+            "p50_ms": 1288.416,
+            "p95_ms": 6195.954
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 11128.33,
+            "p95_ms": 11128.33
+          },
+          "tool": {
+            "count": 4,
+            "p50_ms": 7.867,
+            "p95_ms": 380.481
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 570.233,
+            "p95_ms": 570.233
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 561.379,
+            "p95_ms": 561.379
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.023,
+            "p95_ms": 0.023
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.009,
+            "p95_ms": 0.009
+          }
+        },
+        "tool_calls": 4,
+        "tool_failures": 0,
+        "tool_failure_rate": 0.0,
+        "model_calls": 4,
+        "usage": {
+          "input_tokens": {
+            "known_total": 8325,
+            "known_calls": 4
+          },
+          "output_tokens": {
+            "known_total": 451,
+            "known_calls": 4
+          },
+          "estimated_cost": {
+            "known_total": 0.020257999999999998,
+            "known_calls": 4
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {}
+      }
+    },
+    {
+      "task_id": "dev-fs-fix-quantity",
+      "set": "dev",
+      "variant": "full",
+      "sample": "fastapi-service",
+      "tree_hash": "50acd3c7371c675c725e1d3a",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "e8eed33a-e6ba-40e4-b6b2-a4c76bcfae2d",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 28999,
+        "output_tokens": 561,
+        "model_latency_ms": 10119.622919009998,
+        "estimated_cost": 0.06248599999999999,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 8,
+        "reviewer_step_count": 1,
+        "repair_rounds": 0
+      },
+      "queued_ms": 189.8780419724062,
+      "elapsed_ms": 12703.023207955994,
+      "model_latency_ms": 10119.622919009998,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.06248599999999999,
+      "workspace_revision": "8366ff4517c133bf77205c3d",
+      "hidden_exit_code": 0,
+      "reviewer": "default",
+      "skills_enabled": true,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "0c89ea2321290206aba82e8605ae4116ffda829760b93fad9d7885f3121a11b5",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 9,
+      "difficulty": "L1",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "21cf4851016064acb0633dcc",
+      "failure_code": null,
+      "arm": "full",
+      "trace": {
+        "run_id": "e8eed33a-e6ba-40e4-b6b2-a4c76bcfae2d",
+        "trace_id": "580508fadb93d2fee57cb04b52eea6eb",
+        "status": "succeeded",
+        "elapsed_ms": 12502.659,
+        "active_attempt_ms": 11962.442,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 7,
+            "p50_ms": 0.638,
+            "p95_ms": 2.458
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 1.778,
+            "p95_ms": 1.778
+          },
+          "model": {
+            "count": 8,
+            "p50_ms": 1381.501,
+            "p95_ms": 1528.986
+          },
+          "reviewer": {
+            "count": 1,
+            "p50_ms": 834.203,
+            "p95_ms": 834.203
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 11962.442,
+            "p95_ms": 11962.442
+          },
+          "tool": {
+            "count": 8,
+            "p50_ms": 10.824,
+            "p95_ms": 538.808
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 556.86,
+            "p95_ms": 556.86
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 547.2,
+            "p95_ms": 547.2
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.017,
+            "p95_ms": 0.017
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.009,
+            "p95_ms": 0.009
+          }
+        },
+        "tool_calls": 8,
+        "tool_failures": 0,
+        "tool_failure_rate": 0.0,
+        "model_calls": 8,
+        "usage": {
+          "input_tokens": {
+            "known_total": 28999,
+            "known_calls": 8
+          },
+          "output_tokens": {
+            "known_total": 561,
+            "known_calls": 8
+          },
+          "estimated_cost": {
+            "known_total": 0.06248599999999999,
+            "known_calls": 8
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {}
+      }
+    },
+    {
+      "task_id": "dev-llm-feat-auth-error",
+      "set": "dev",
+      "variant": "test-loop",
+      "sample": "llm-adapter",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "bb3dccd7-0e68-4315-8941-2fbb4a1fb768",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 14412,
+        "output_tokens": 535,
+        "model_latency_ms": 7157.6699579600245,
+        "estimated_cost": 0.033104,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 6,
+        "repair_rounds": 0
+      },
+      "queued_ms": 172.54191596293822,
+      "elapsed_ms": 8895.848832966294,
+      "model_latency_ms": 7157.6699579600245,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.033104,
+      "workspace_revision": "a901a2cb5241f6d5affa5238",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "a1870ab81ec2791edfccdfabbbc0c2da00f1acb29e79ba893b4f11626cdac2dc",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 7,
+      "difficulty": "L1",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "7258de515493e95ea49ac198",
+      "failure_code": null,
+      "arm": "test-loop",
+      "trace": {
+        "run_id": "bb3dccd7-0e68-4315-8941-2fbb4a1fb768",
+        "trace_id": "d75adc91d485b4e9324b84c89b4a213f",
+        "status": "succeeded",
+        "elapsed_ms": 8655.832,
+        "active_attempt_ms": 8427.998,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 6,
+            "p50_ms": 0.239,
+            "p95_ms": 1.3
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 1.025,
+            "p95_ms": 1.025
+          },
+          "model": {
+            "count": 6,
+            "p50_ms": 1087.82,
+            "p95_ms": 1640.603
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 8427.998,
+            "p95_ms": 8427.998
+          },
+          "tool": {
+            "count": 7,
+            "p50_ms": 9.878,
+            "p95_ms": 444.808
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 459.2,
+            "p95_ms": 459.2
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 449.054,
+            "p95_ms": 449.054
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.015,
+            "p95_ms": 0.015
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.006,
+            "p95_ms": 0.006
+          }
+        },
+        "tool_calls": 7,
+        "tool_failures": 0,
+        "tool_failure_rate": 0.0,
+        "model_calls": 6,
+        "usage": {
+          "input_tokens": {
+            "known_total": 14412,
+            "known_calls": 6
+          },
+          "output_tokens": {
+            "known_total": 535,
+            "known_calls": 6
+          },
+          "estimated_cost": {
+            "known_total": 0.033104,
+            "known_calls": 6
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {}
+      }
+    },
+    {
+      "task_id": "dev-llm-feat-auth-error",
+      "set": "dev",
+      "variant": "full",
+      "sample": "llm-adapter",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "e73c0c0d-e2e6-4fc2-8c94-aaad68fd500e",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 45062,
+        "output_tokens": 1343,
+        "model_latency_ms": 12428.171418025158,
+        "estimated_cost": 0.10086799999999999,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 10,
+        "reviewer_step_count": 1,
+        "repair_rounds": 0
+      },
+      "queued_ms": 171.38937499839813,
+      "elapsed_ms": 14974.74583395524,
+      "model_latency_ms": 12428.171418025158,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.10086799999999999,
+      "workspace_revision": "2fc6cf451ba26cac0c165b61",
+      "hidden_exit_code": 0,
+      "reviewer": "default",
+      "skills_enabled": true,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "a19f1168d92fd12b87e83f6850b4197b76598e969d5d97dbbcf4ddc3dfc311cf",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 12,
+      "difficulty": "L1",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "7258de515493e95ea49ac198",
+      "failure_code": null,
+      "arm": "full",
+      "trace": {
+        "run_id": "e73c0c0d-e2e6-4fc2-8c94-aaad68fd500e",
+        "trace_id": "dad3cc60ad04fb0a33bbea9e78f23ac8",
+        "status": "succeeded",
+        "elapsed_ms": 15558.293,
+        "active_attempt_ms": 14433.633,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 9,
+            "p50_ms": 0.752,
+            "p95_ms": 2.184
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 1.87,
+            "p95_ms": 1.87
+          },
+          "model": {
+            "count": 10,
+            "p50_ms": 1041.176,
+            "p95_ms": 2200.557
+          },
+          "reviewer": {
+            "count": 1,
+            "p50_ms": 1402.783,
+            "p95_ms": 1402.783
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 14433.633,
+            "p95_ms": 14433.633
+          },
+          "tool": {
+            "count": 11,
+            "p50_ms": 9.499,
+            "p95_ms": 448.041
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 505.57,
+            "p95_ms": 505.57
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 497.298,
+            "p95_ms": 497.298
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.017,
+            "p95_ms": 0.017
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.007,
+            "p95_ms": 0.007
+          }
+        },
+        "tool_calls": 11,
+        "tool_failures": 1,
+        "tool_failure_rate": 0.09090909090909091,
+        "model_calls": 10,
+        "usage": {
+          "input_tokens": {
+            "known_total": 45062,
+            "known_calls": 10
+          },
+          "output_tokens": {
+            "known_total": 1343,
+            "known_calls": 10
+          },
+          "estimated_cost": {
+            "known_total": 0.10086799999999999,
+            "known_calls": 10
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "tool": 1
+        }
+      }
+    },
+    {
+      "task_id": "dev-llm-feat-auth-error",
+      "set": "dev",
+      "variant": "baseline",
+      "sample": "llm-adapter",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "01ab50d6-a315-4c60-b701-72ae53e8785b",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 48663,
+        "output_tokens": 1156,
+        "model_latency_ms": 17352.447043114807,
+        "estimated_cost": 0.106574,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 13,
+        "repair_rounds": 0
+      },
+      "queued_ms": 179.54074998851866,
+      "elapsed_ms": 19842.691666970495,
+      "model_latency_ms": 17352.447043114807,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.106574,
+      "workspace_revision": "0525f2f5dd1f840b5f122e2a",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "9cd8c86aa82ed477103245f7f2e8f6bb17ecce70a15ed55c24909f8152afd43d",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "unverified",
+      "tool_calls": 16,
+      "difficulty": "L1",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "7258de515493e95ea49ac198",
+      "failure_code": null,
+      "arm": "baseline",
+      "trace": {
+        "run_id": "01ab50d6-a315-4c60-b701-72ae53e8785b",
+        "trace_id": "88966b72890604b3bd9837fb288f5221",
+        "status": "succeeded",
+        "elapsed_ms": 20422.141,
+        "active_attempt_ms": 19312.003,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 13,
+            "p50_ms": 0.469,
+            "p95_ms": 1.147
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 4.855,
+            "p95_ms": 4.855
+          },
+          "model": {
+            "count": 13,
+            "p50_ms": 1294.21,
+            "p95_ms": 1917.556
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 19312.003,
+            "p95_ms": 19312.003
+          },
+          "tool": {
+            "count": 16,
+            "p50_ms": 9.168,
+            "p95_ms": 459.181
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 3.422,
+            "p95_ms": 3.422
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.017,
+            "p95_ms": 0.017
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.003,
+            "p95_ms": 0.003
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.007,
+            "p95_ms": 0.007
+          }
+        },
+        "tool_calls": 16,
+        "tool_failures": 1,
+        "tool_failure_rate": 0.0625,
+        "model_calls": 13,
+        "usage": {
+          "input_tokens": {
+            "known_total": 48663,
+            "known_calls": 13
+          },
+          "output_tokens": {
+            "known_total": 1156,
+            "known_calls": 13
+          },
+          "estimated_cost": {
+            "known_total": 0.106574,
+            "known_calls": 13
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "tool": 1
+        }
+      }
+    },
+    {
+      "task_id": "pilot-starlette-custom-status",
+      "set": "dev",
+      "variant": "full",
+      "sample": "starlette",
+      "tree_hash": "b7cf9fa03c84e4f931f5ee21",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "9c96cc84-e208-435d-a54f-e3487308515d",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 56213,
+        "output_tokens": 1432,
+        "model_latency_ms": 17304.242625075858,
+        "estimated_cost": 0.12388199999999999,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 13,
+        "reviewer_step_count": 1,
+        "repair_rounds": 0
+      },
+      "queued_ms": 429.59245800739154,
+      "elapsed_ms": 21217.601874959655,
+      "model_latency_ms": 17304.242625075858,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.12388199999999999,
+      "workspace_revision": "fe5f7ed3a126186f412a61a4",
+      "hidden_exit_code": 0,
+      "reviewer": "default",
+      "skills_enabled": true,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "1ceb3589f149359dbb5b8579ec0acce3851c498fbe5ee23ea01a61b297f9890a",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 16,
+      "difficulty": "L1",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "aebc8edb8d371d9cd6b58447",
+      "failure_code": null,
+      "arm": "full",
+      "trace": {
+        "run_id": "9c96cc84-e208-435d-a54f-e3487308515d",
+        "trace_id": "934ada8af48c4daac95c3b8dd7d2f26a",
+        "status": "succeeded",
+        "elapsed_ms": 21665.035,
+        "active_attempt_ms": 20436.864,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 12,
+            "p50_ms": 0.414,
+            "p95_ms": 2.428
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 3.074,
+            "p95_ms": 3.074
+          },
+          "model": {
+            "count": 13,
+            "p50_ms": 1281.773,
+            "p95_ms": 1915.618
+          },
+          "reviewer": {
+            "count": 1,
+            "p50_ms": 1263.554,
+            "p95_ms": 1263.554
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 20436.864,
+            "p95_ms": 20436.864
+          },
+          "tool": {
+            "count": 15,
+            "p50_ms": 37.17,
+            "p95_ms": 439.212
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 462.642,
+            "p95_ms": 462.642
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 438.694,
+            "p95_ms": 438.694
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.017,
+            "p95_ms": 0.017
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.003,
+            "p95_ms": 0.003
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.007,
+            "p95_ms": 0.007
+          }
+        },
+        "tool_calls": 15,
+        "tool_failures": 2,
+        "tool_failure_rate": 0.13333333333333333,
+        "model_calls": 13,
+        "usage": {
+          "input_tokens": {
+            "known_total": 56213,
+            "known_calls": 13
+          },
+          "output_tokens": {
+            "known_total": 1432,
+            "known_calls": 13
+          },
+          "estimated_cost": {
+            "known_total": 0.12388199999999999,
+            "known_calls": 13
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "tool": 1,
+          "patch_apply_failed": 1
+        }
+      }
+    },
+    {
+      "task_id": "pilot-starlette-custom-status",
+      "set": "dev",
+      "variant": "baseline",
+      "sample": "starlette",
+      "tree_hash": "b7cf9fa03c84e4f931f5ee21",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "0637cbb0-b543-4fa3-872a-134ee9007986",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 18589,
+        "output_tokens": 724,
+        "model_latency_ms": 9189.985456934664,
+        "estimated_cost": 0.042969999999999994,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 7,
+        "repair_rounds": 0
+      },
+      "queued_ms": 435.2189589990303,
+      "elapsed_ms": 11411.544665985275,
+      "model_latency_ms": 9189.985456934664,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.042969999999999994,
+      "workspace_revision": "fe5f7ed3a126186f412a61a4",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "1ceb3589f149359dbb5b8579ec0acce3851c498fbe5ee23ea01a61b297f9890a",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "unverified",
+      "tool_calls": 10,
+      "difficulty": "L1",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "aebc8edb8d371d9cd6b58447",
+      "failure_code": null,
+      "arm": "baseline",
+      "trace": {
+        "run_id": "0637cbb0-b543-4fa3-872a-134ee9007986",
+        "trace_id": "96f7017b35906cd4c4030611d707e44f",
+        "status": "succeeded",
+        "elapsed_ms": 11081.046,
+        "active_attempt_ms": 10626.352,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 7,
+            "p50_ms": 0.258,
+            "p95_ms": 0.715
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 1.41,
+            "p95_ms": 1.41
+          },
+          "model": {
+            "count": 7,
+            "p50_ms": 1256.448,
+            "p95_ms": 2029.432
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 10626.352,
+            "p95_ms": 10626.352
+          },
+          "tool": {
+            "count": 10,
+            "p50_ms": 31.517,
+            "p95_ms": 437.277
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 4.292,
+            "p95_ms": 4.292
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.026,
+            "p95_ms": 0.026
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.01,
+            "p95_ms": 0.01
+          }
+        },
+        "tool_calls": 10,
+        "tool_failures": 0,
+        "tool_failure_rate": 0.0,
+        "model_calls": 7,
+        "usage": {
+          "input_tokens": {
+            "known_total": 18589,
+            "known_calls": 7
+          },
+          "output_tokens": {
+            "known_total": 724,
+            "known_calls": 7
+          },
+          "estimated_cost": {
+            "known_total": 0.042969999999999994,
+            "known_calls": 7
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {}
+      }
+    },
+    {
+      "task_id": "pilot-starlette-custom-status",
+      "set": "dev",
+      "variant": "test-loop",
+      "sample": "starlette",
+      "tree_hash": "b7cf9fa03c84e4f931f5ee21",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "64d2a916-9e79-45de-9251-8a711c17e5b8",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 30615,
+        "output_tokens": 1150,
+        "model_latency_ms": 11967.23320701858,
+        "estimated_cost": 0.07043,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 9,
+        "repair_rounds": 0
+      },
+      "queued_ms": 402.69249997800216,
+      "elapsed_ms": 15251.60425005015,
+      "model_latency_ms": 11967.23320701858,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.07043,
+      "workspace_revision": "0333d2b2fcf538f30b330e03",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "ef248e851a29f7d16751396986f7d2937f8289b009a66bdabb680cc49a669961",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 14,
+      "difficulty": "L1",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "aebc8edb8d371d9cd6b58447",
+      "failure_code": null,
+      "arm": "test-loop",
+      "trace": {
+        "run_id": "64d2a916-9e79-45de-9251-8a711c17e5b8",
+        "trace_id": "11220284b650f554949fe35ad07ce5bc",
+        "status": "succeeded",
+        "elapsed_ms": 15350.698,
+        "active_attempt_ms": 14516.915,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 9,
+            "p50_ms": 0.302,
+            "p95_ms": 0.586
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 2.438,
+            "p95_ms": 2.438
+          },
+          "model": {
+            "count": 9,
+            "p50_ms": 1366.089,
+            "p95_ms": 2278.743
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 14516.915,
+            "p95_ms": 14516.915
+          },
+          "tool": {
+            "count": 14,
+            "p50_ms": 36.943,
+            "p95_ms": 449.618
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 470.711,
+            "p95_ms": 470.711
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 444.74,
+            "p95_ms": 444.74
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.018,
+            "p95_ms": 0.018
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.005,
+            "p95_ms": 0.005
+          }
+        },
+        "tool_calls": 14,
+        "tool_failures": 1,
+        "tool_failure_rate": 0.07142857142857142,
+        "model_calls": 9,
+        "usage": {
+          "input_tokens": {
+            "known_total": 30615,
+            "known_calls": 9
+          },
+          "output_tokens": {
+            "known_total": 1150,
+            "known_calls": 9
+          },
+          "estimated_cost": {
+            "known_total": 0.07043,
+            "known_calls": 9
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "tool": 1
+        }
+      }
+    },
+    {
+      "task_id": "pilot-starlette-etag-wildcard",
+      "set": "dev",
+      "variant": "baseline",
+      "sample": "starlette",
+      "tree_hash": "3c099e60ddfc9010e4cac729",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "96c200c3-1188-4979-9cd4-25086cb796fa",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 32897,
+        "output_tokens": 957,
+        "model_latency_ms": 14416.016374074388,
+        "estimated_cost": 0.07345,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 11,
+        "repair_rounds": 0
+      },
+      "queued_ms": 393.23533297283575,
+      "elapsed_ms": 18116.162208025344,
+      "model_latency_ms": 14416.016374074388,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.07345,
+      "workspace_revision": "40768ef233e8b63c7797faf8",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "8c694019d18032d459e6970a83f7bb9acc9c9d8e0e92bdfe85fd69e49e5181b9",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "unverified",
+      "tool_calls": 13,
+      "difficulty": "L2",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "e36bdf436378278297e8b5d2",
+      "failure_code": null,
+      "arm": "baseline",
+      "trace": {
+        "run_id": "96c200c3-1188-4979-9cd4-25086cb796fa",
+        "trace_id": "acbdca944b88455413a62a937a61bc7f",
+        "status": "succeeded",
+        "elapsed_ms": 18270.362,
+        "active_attempt_ms": 17196.779,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 11,
+            "p50_ms": 0.387,
+            "p95_ms": 0.686
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 3.494,
+            "p95_ms": 3.494
+          },
+          "model": {
+            "count": 11,
+            "p50_ms": 1272.637,
+            "p95_ms": 1789.772
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 17196.779,
+            "p95_ms": 17196.779
+          },
+          "tool": {
+            "count": 13,
+            "p50_ms": 167.198,
+            "p95_ms": 545.26
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 10.92,
+            "p95_ms": 10.92
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.013,
+            "p95_ms": 0.013
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.003,
+            "p95_ms": 0.003
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.006,
+            "p95_ms": 0.006
+          }
+        },
+        "tool_calls": 13,
+        "tool_failures": 2,
+        "tool_failure_rate": 0.15384615384615385,
+        "model_calls": 11,
+        "usage": {
+          "input_tokens": {
+            "known_total": 32897,
+            "known_calls": 11
+          },
+          "output_tokens": {
+            "known_total": 957,
+            "known_calls": 11
+          },
+          "estimated_cost": {
+            "known_total": 0.07345,
+            "known_calls": 11
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "tool": 2
+        }
+      }
+    },
+    {
+      "task_id": "pilot-starlette-etag-wildcard",
+      "set": "dev",
+      "variant": "test-loop",
+      "sample": "starlette",
+      "tree_hash": "3c099e60ddfc9010e4cac729",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "dd8d586f-61d1-428f-8355-1337d6438d59",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 45675,
+        "output_tokens": 2397,
+        "model_latency_ms": 19477.71170694614,
+        "estimated_cost": 0.110526,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 12,
+        "repair_rounds": 0
+      },
+      "queued_ms": 449.8821669840254,
+      "elapsed_ms": 24377.98416701844,
+      "model_latency_ms": 19477.71170694614,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.110526,
+      "workspace_revision": "9cb20340596df4b1d3202643",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "8725ca2bd621cb3c28db39c005727fd51e9318430746beae6034c5440d6c7f88",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 18,
+      "difficulty": "L2",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "e36bdf436378278297e8b5d2",
+      "failure_code": null,
+      "arm": "test-loop",
+      "trace": {
+        "run_id": "dd8d586f-61d1-428f-8355-1337d6438d59",
+        "trace_id": "8aab5b11f5901c0358f1c601dee03f18",
+        "status": "succeeded",
+        "elapsed_ms": 24661.203,
+        "active_attempt_ms": 23402.629,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 12,
+            "p50_ms": 0.334,
+            "p95_ms": 0.686
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 5.499,
+            "p95_ms": 5.499
+          },
+          "model": {
+            "count": 12,
+            "p50_ms": 1376.376,
+            "p95_ms": 3307.537
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 23402.629,
+            "p95_ms": 23402.629
+          },
+          "tool": {
+            "count": 18,
+            "p50_ms": 155.579,
+            "p95_ms": 504.352
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 517.001,
+            "p95_ms": 517.001
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 488.231,
+            "p95_ms": 488.231
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.018,
+            "p95_ms": 0.018
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.003,
+            "p95_ms": 0.003
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.008,
+            "p95_ms": 0.008
+          }
+        },
+        "tool_calls": 18,
+        "tool_failures": 2,
+        "tool_failure_rate": 0.1111111111111111,
+        "model_calls": 12,
+        "usage": {
+          "input_tokens": {
+            "known_total": 45675,
+            "known_calls": 12
+          },
+          "output_tokens": {
+            "known_total": 2397,
+            "known_calls": 12
+          },
+          "estimated_cost": {
+            "known_total": 0.110526,
+            "known_calls": 12
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "patch_hash_mismatch": 1,
+          "tool": 1
+        }
+      }
+    },
+    {
+      "task_id": "pilot-starlette-etag-wildcard",
+      "set": "dev",
+      "variant": "full",
+      "sample": "starlette",
+      "tree_hash": "3c099e60ddfc9010e4cac729",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "c2be2f11-a78b-452c-90e3-d43fef6cb3b8",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 48246,
+        "output_tokens": 1394,
+        "model_latency_ms": 16060.796039004344,
+        "estimated_cost": 0.107644,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 24,
+        "max_verification_repairs": 2,
+        "reviewer_max_steps": 6,
+        "step_count": 11,
+        "reviewer_step_count": 1,
+        "repair_rounds": 0
+      },
+      "queued_ms": 426.3226669863798,
+      "elapsed_ms": 19779.58429203136,
+      "model_latency_ms": 16060.796039004344,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.107644,
+      "workspace_revision": "db48585cdc611be46b3c3a22",
+      "hidden_exit_code": 0,
+      "reviewer": "default",
+      "skills_enabled": true,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "003c63ea081a8afb149ad0136140d7998d5691ad89943aba0bb127b8ed31dbec",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 12,
+      "difficulty": "L2",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "e36bdf436378278297e8b5d2",
+      "failure_code": null,
+      "arm": "full",
+      "trace": {
+        "run_id": "c2be2f11-a78b-452c-90e3-d43fef6cb3b8",
+        "trace_id": "070186d000d2315fc78cd5aac7adc85e",
+        "status": "succeeded",
+        "elapsed_ms": 19441.688,
+        "active_attempt_ms": 18826.863,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 10,
+            "p50_ms": 0.469,
+            "p95_ms": 2.501
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 2.508,
+            "p95_ms": 2.508
+          },
+          "model": {
+            "count": 11,
+            "p50_ms": 1464.192,
+            "p95_ms": 2724.071
+          },
+          "reviewer": {
+            "count": 1,
+            "p50_ms": 770.616,
+            "p95_ms": 770.616
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 18826.863,
+            "p95_ms": 18826.863
+          },
+          "tool": {
+            "count": 11,
+            "p50_ms": 27.345,
+            "p95_ms": 430.583
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 459.859,
+            "p95_ms": 459.859
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 436.965,
+            "p95_ms": 436.965
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.02,
+            "p95_ms": 0.02
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.007,
+            "p95_ms": 0.007
+          }
+        },
+        "tool_calls": 11,
+        "tool_failures": 2,
+        "tool_failure_rate": 0.18181818181818182,
+        "model_calls": 11,
+        "usage": {
+          "input_tokens": {
+            "known_total": 48246,
+            "known_calls": 11
+          },
+          "output_tokens": {
+            "known_total": 1394,
+            "known_calls": 11
+          },
+          "estimated_cost": {
+            "known_total": 0.107644,
+            "known_calls": 11
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "invalid_arguments": 1,
+          "tool": 1
+        }
+      }
+    },
+    {
+      "task_id": "pilot-note-cursor-page",
+      "set": "dev",
+      "variant": "test-loop",
+      "sample": "python-backend",
+      "tree_hash": "e14c81b6da20b9dd8b85ade1",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "712b7686-4af1-4d57-bf5f-5ac2d157405a",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 46533,
+        "output_tokens": 1614,
+        "model_latency_ms": 14909.169125079643,
+        "estimated_cost": 0.10597799999999999,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 32,
+        "max_verification_repairs": 5,
+        "reviewer_max_steps": 6,
+        "step_count": 11,
+        "repair_rounds": 0
+      },
+      "queued_ms": 180.9140419936739,
+      "elapsed_ms": 17324.79666598374,
+      "model_latency_ms": 14909.169125079643,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.10597799999999999,
+      "workspace_revision": "80e120b757fdb32892747c07",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "f30a92aae4362f90a91a0fba33b27010345a62e0a5a0eef14729ff5bbdb40bfb",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 14,
+      "difficulty": "L3",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "5029ff32593518040b694759",
+      "failure_code": null,
+      "arm": "test-loop",
+      "trace": {
+        "run_id": "712b7686-4af1-4d57-bf5f-5ac2d157405a",
+        "trace_id": "7b7fcd22000b8f22b84986d0b3210f01",
+        "status": "succeeded",
+        "elapsed_ms": 17753.659,
+        "active_attempt_ms": 16630.193,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 11,
+            "p50_ms": 0.53,
+            "p95_ms": 1.497
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 1.855,
+            "p95_ms": 1.855
+          },
+          "model": {
+            "count": 11,
+            "p50_ms": 1134.327,
+            "p95_ms": 2400.813
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 16630.193,
+            "p95_ms": 16630.193
+          },
+          "tool": {
+            "count": 14,
+            "p50_ms": 9.477,
+            "p95_ms": 377.868
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 543.214,
+            "p95_ms": 543.214
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 534.872,
+            "p95_ms": 534.872
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.019,
+            "p95_ms": 0.019
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.003,
+            "p95_ms": 0.003
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.007,
+            "p95_ms": 0.007
+          }
+        },
+        "tool_calls": 14,
+        "tool_failures": 1,
+        "tool_failure_rate": 0.07142857142857142,
+        "model_calls": 11,
+        "usage": {
+          "input_tokens": {
+            "known_total": 46533,
+            "known_calls": 11
+          },
+          "output_tokens": {
+            "known_total": 1614,
+            "known_calls": 11
+          },
+          "estimated_cost": {
+            "known_total": 0.10597799999999999,
+            "known_calls": 11
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "patch_hash_mismatch": 1
+        }
+      }
+    },
+    {
+      "task_id": "pilot-note-cursor-page",
+      "set": "dev",
+      "variant": "full",
+      "sample": "python-backend",
+      "tree_hash": "e14c81b6da20b9dd8b85ade1",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "78ff06bc-9e13-4595-95e2-3cd095532776",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 122197,
+        "output_tokens": 3022,
+        "model_latency_ms": 27672.59466717951,
+        "estimated_cost": 0.26857,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 32,
+        "max_verification_repairs": 5,
+        "reviewer_max_steps": 6,
+        "step_count": 18,
+        "reviewer_step_count": 1,
+        "repair_rounds": 0
+      },
+      "queued_ms": 182.92808398837224,
+      "elapsed_ms": 31178.68470796384,
+      "model_latency_ms": 27672.59466717951,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.26857,
+      "workspace_revision": "d6976857524f36c843fc65b1",
+      "hidden_exit_code": 0,
+      "reviewer": "default",
+      "skills_enabled": true,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "530a59bab0de66cb085501760703ab6d975108905026781319d1cb628decb967",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 26,
+      "difficulty": "L3",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "5029ff32593518040b694759",
+      "failure_code": null,
+      "arm": "full",
+      "trace": {
+        "run_id": "78ff06bc-9e13-4595-95e2-3cd095532776",
+        "trace_id": "c06bd9fdc60eefc679eda535359e4a0b",
+        "status": "succeeded",
+        "elapsed_ms": 30928.521,
+        "active_attempt_ms": 30481.066,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 17,
+            "p50_ms": 0.82,
+            "p95_ms": 2.34
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 3.012,
+            "p95_ms": 3.012
+          },
+          "model": {
+            "count": 18,
+            "p50_ms": 1403.751,
+            "p95_ms": 2706.355
+          },
+          "reviewer": {
+            "count": 1,
+            "p50_ms": 1263.255,
+            "p95_ms": 1263.255
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 30481.066,
+            "p95_ms": 30481.066
+          },
+          "tool": {
+            "count": 25,
+            "p50_ms": 7.761,
+            "p95_ms": 393.759
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 565.175,
+            "p95_ms": 565.175
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 556.247,
+            "p95_ms": 556.247
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.018,
+            "p95_ms": 0.018
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.003,
+            "p95_ms": 0.003
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.006,
+            "p95_ms": 0.006
+          }
+        },
+        "tool_calls": 25,
+        "tool_failures": 2,
+        "tool_failure_rate": 0.08,
+        "model_calls": 18,
+        "usage": {
+          "input_tokens": {
+            "known_total": 122197,
+            "known_calls": 18
+          },
+          "output_tokens": {
+            "known_total": 3022,
+            "known_calls": 18
+          },
+          "estimated_cost": {
+            "known_total": 0.26857,
+            "known_calls": 18
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "patch_hash_mismatch": 2
+        }
+      }
+    },
+    {
+      "task_id": "pilot-note-cursor-page",
+      "set": "dev",
+      "variant": "baseline",
+      "sample": "python-backend",
+      "tree_hash": "e14c81b6da20b9dd8b85ade1",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "46357c9c-df46-4699-97a1-50e3de3ffd07",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 42755,
+        "output_tokens": 1506,
+        "model_latency_ms": 15153.403042000718,
+        "estimated_cost": 0.09755799999999999,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 32,
+        "max_verification_repairs": 5,
+        "reviewer_max_steps": 6,
+        "step_count": 10,
+        "repair_rounds": 0
+      },
+      "queued_ms": 181.10404099570587,
+      "elapsed_ms": 16813.93212499097,
+      "model_latency_ms": 15153.403042000718,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.09755799999999999,
+      "workspace_revision": "354f371e5f17a84960c22f03",
+      "hidden_exit_code": 0,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "abd4bae49c2a982cfb019739c0469f123c932470a50d6c5b5cccf44b56b4fb87",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "unverified",
+      "tool_calls": 14,
+      "difficulty": "L3",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "5029ff32593518040b694759",
+      "failure_code": null,
+      "arm": "baseline",
+      "trace": {
+        "run_id": "46357c9c-df46-4699-97a1-50e3de3ffd07",
+        "trace_id": "5e016333ff6a1f74180f1f1c89ac6879",
+        "status": "succeeded",
+        "elapsed_ms": 16691.468,
+        "active_attempt_ms": 16056.804,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 10,
+            "p50_ms": 0.47,
+            "p95_ms": 1.183
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 0.67,
+            "p95_ms": 0.67
+          },
+          "model": {
+            "count": 10,
+            "p50_ms": 1230.372,
+            "p95_ms": 2350.773
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 16056.804,
+            "p95_ms": 16056.804
+          },
+          "tool": {
+            "count": 14,
+            "p50_ms": 7.3,
+            "p95_ms": 625.071
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 4.531,
+            "p95_ms": 4.531
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.018,
+            "p95_ms": 0.018
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.006,
+            "p95_ms": 0.006
+          }
+        },
+        "tool_calls": 14,
+        "tool_failures": 2,
+        "tool_failure_rate": 0.14285714285714285,
+        "model_calls": 10,
+        "usage": {
+          "input_tokens": {
+            "known_total": 42755,
+            "known_calls": 10
+          },
+          "output_tokens": {
+            "known_total": 1506,
+            "known_calls": 10
+          },
+          "estimated_cost": {
+            "known_total": 0.09755799999999999,
+            "known_calls": 10
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "patch_hash_mismatch": 2
+        }
+      }
+    },
+    {
+      "task_id": "pilot-adapter-stream-fragments",
+      "set": "dev",
+      "variant": "full",
+      "sample": "llm-adapter",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "5b73dde4-e395-4410-8f2d-f362cecae1bb",
+      "run_status": "succeeded",
+      "hidden_passed": true,
+      "outcome": "success",
+      "failure_reason": null,
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 86554,
+        "output_tokens": 2334,
+        "model_latency_ms": 23068.759001151193,
+        "estimated_cost": 0.19178,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 32,
+        "max_verification_repairs": 5,
+        "reviewer_max_steps": 6,
+        "step_count": 15,
+        "repair_rounds": 0
+      },
+      "queued_ms": 165.64554197248071,
+      "elapsed_ms": 26767.71425001789,
+      "model_latency_ms": 23068.759001151193,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.19178,
+      "workspace_revision": "6129ca33ab8bcc70364b6cd1",
+      "hidden_exit_code": 0,
+      "reviewer": "default",
+      "skills_enabled": true,
+      "context_optimization": true,
+      "delivery_passed": true,
+      "patch_sha256": "1419c324f649d69aae97a5c51e8ed987ef4e08048e77772f49674f07b8fb1594",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 22,
+      "difficulty": "L2",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "95fc18c5ea30e28b637bcc9a",
+      "failure_code": null,
+      "arm": "full",
+      "trace": {
+        "run_id": "5b73dde4-e395-4410-8f2d-f362cecae1bb",
+        "trace_id": "a0b82c53d40489a07d457a85ecf6f14e",
+        "status": "succeeded",
+        "elapsed_ms": 26753.043,
+        "active_attempt_ms": 26313.335,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 15,
+            "p50_ms": 0.655,
+            "p95_ms": 2.268
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 4.779,
+            "p95_ms": 4.779
+          },
+          "model": {
+            "count": 15,
+            "p50_ms": 1404.653,
+            "p95_ms": 2474.282
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 26313.335,
+            "p95_ms": 26313.335
+          },
+          "tool": {
+            "count": 22,
+            "p50_ms": 25.235,
+            "p95_ms": 395.832
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 404.67,
+            "p95_ms": 404.67
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 397.635,
+            "p95_ms": 397.635
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.014,
+            "p95_ms": 0.014
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.003,
+            "p95_ms": 0.003
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.008,
+            "p95_ms": 0.008
+          }
+        },
+        "tool_calls": 22,
+        "tool_failures": 4,
+        "tool_failure_rate": 0.18181818181818182,
+        "model_calls": 15,
+        "usage": {
+          "input_tokens": {
+            "known_total": 86554,
+            "known_calls": 15
+          },
+          "output_tokens": {
+            "known_total": 2334,
+            "known_calls": 15
+          },
+          "estimated_cost": {
+            "known_total": 0.19178,
+            "known_calls": 15
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "patch_hash_mismatch": 1,
+          "tool": 2,
+          "execution_error": 1
+        }
+      }
+    },
+    {
+      "task_id": "pilot-adapter-stream-fragments",
+      "set": "dev",
+      "variant": "baseline",
+      "sample": "llm-adapter",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "22059791-58d5-404f-bd4e-eff57633d167",
+      "run_status": "succeeded",
+      "hidden_passed": false,
+      "outcome": "verification",
+      "failure_reason": "Independent acceptance exited with code 1.",
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 16733,
+        "output_tokens": 1197,
+        "model_latency_ms": 11191.213914949913,
+        "estimated_cost": 0.043042,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 32,
+        "max_verification_repairs": 5,
+        "reviewer_max_steps": 6,
+        "step_count": 6,
+        "repair_rounds": 0
+      },
+      "queued_ms": 175.4815839813091,
+      "elapsed_ms": 12288.918707985431,
+      "model_latency_ms": 11191.213914949913,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.043042,
+      "workspace_revision": "de1a869fd24d0a0db93e6e02",
+      "hidden_exit_code": 1,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": false,
+      "patch_sha256": "d02450e93ab7649e9de0a54e50a959c3c844b1a98e946a9789cfdf87f1e56889",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "unverified",
+      "tool_calls": 6,
+      "difficulty": "L2",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "95fc18c5ea30e28b637bcc9a",
+      "failure_code": null,
+      "arm": "baseline",
+      "trace": {
+        "run_id": "22059791-58d5-404f-bd4e-eff57633d167",
+        "trace_id": "f8d2e904e0b5dd0e2c0d171013ffad6d",
+        "status": "succeeded",
+        "elapsed_ms": 12025.598,
+        "active_attempt_ms": 11812.912,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 6,
+            "p50_ms": 0.297,
+            "p95_ms": 0.711
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 0.54,
+            "p95_ms": 0.54
+          },
+          "model": {
+            "count": 6,
+            "p50_ms": 1565.511,
+            "p95_ms": 2949.952
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 11812.912,
+            "p95_ms": 11812.912
+          },
+          "tool": {
+            "count": 6,
+            "p50_ms": 7.32,
+            "p95_ms": 461.634
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 1.462,
+            "p95_ms": 1.462
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.025,
+            "p95_ms": 0.025
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.009,
+            "p95_ms": 0.009
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.009,
+            "p95_ms": 0.009
+          }
+        },
+        "tool_calls": 6,
+        "tool_failures": 1,
+        "tool_failure_rate": 0.16666666666666666,
+        "model_calls": 6,
+        "usage": {
+          "input_tokens": {
+            "known_total": 16733,
+            "known_calls": 6
+          },
+          "output_tokens": {
+            "known_total": 1197,
+            "known_calls": 6
+          },
+          "estimated_cost": {
+            "known_total": 0.043042,
+            "known_calls": 6
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "patch_hash_mismatch": 1
+        }
+      }
+    },
+    {
+      "task_id": "pilot-adapter-stream-fragments",
+      "set": "dev",
+      "variant": "test-loop",
+      "sample": "llm-adapter",
+      "tree_hash": "3412e42cde67ce78e7b2705f",
+      "code_commit": "f9d9adf2f84f92e5dd49bd84504e49440be4df3f",
+      "profile_id": "deepseek",
+      "run_id": "c484373f-6054-400d-acdc-3cf18573230a",
+      "run_status": "succeeded",
+      "hidden_passed": false,
+      "outcome": "verification",
+      "failure_reason": "Independent acceptance exited with code 1.",
+      "usage": {
+        "profile_id": "deepseek",
+        "input_tokens": 23582,
+        "output_tokens": 1155,
+        "model_latency_ms": 13081.33741695201,
+        "estimated_cost": 0.056403999999999996,
+        "price_config_id": "deepseek",
+        "price_as_of": "2026-11-25"
+      },
+      "budget": {
+        "max_steps": 32,
+        "max_verification_repairs": 5,
+        "reviewer_max_steps": 6,
+        "step_count": 8,
+        "repair_rounds": 0
+      },
+      "queued_ms": 168.7142500304617,
+      "elapsed_ms": 14748.336209042463,
+      "model_latency_ms": 13081.33741695201,
+      "tool_latency_ms": null,
+      "estimated_cost": 0.056403999999999996,
+      "workspace_revision": "ff6f8a15072ea90b8d43c1a4",
+      "hidden_exit_code": 1,
+      "reviewer": "off",
+      "skills_enabled": false,
+      "context_optimization": true,
+      "delivery_passed": false,
+      "patch_sha256": "62be763d8f0d15f71220a4414af469f172c23992b41fdf106db8e2218c1ad571",
+      "patch_applied": true,
+      "hidden_target": "patch",
+      "verification_status": "passed",
+      "tool_calls": 10,
+      "difficulty": "L2",
+      "estimated_cost_currency": "CNY",
+      "model_name": "deepseek-flash",
+      "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+      "candidate_hash": "95fc18c5ea30e28b637bcc9a",
+      "failure_code": null,
+      "arm": "test-loop",
+      "trace": {
+        "run_id": "c484373f-6054-400d-acdc-3cf18573230a",
+        "trace_id": "5c70b1eb5df5efde578538a7884bfafc",
+        "status": "succeeded",
+        "elapsed_ms": 14797.873,
+        "active_attempt_ms": 14300.342,
+        "approval_wait_ms": 0,
+        "spans": {
+          "context.assemble": {
+            "count": 8,
+            "p50_ms": 0.311,
+            "p95_ms": 0.872
+          },
+          "delivery.register": {
+            "count": 1,
+            "p50_ms": 1.429,
+            "p95_ms": 1.429
+          },
+          "model": {
+            "count": 8,
+            "p50_ms": 1437.418,
+            "p95_ms": 2752.157
+          },
+          "run.attempt": {
+            "count": 1,
+            "p50_ms": 14300.342,
+            "p95_ms": 14300.342
+          },
+          "tool": {
+            "count": 10,
+            "p50_ms": 7.509,
+            "p95_ms": 458.416
+          },
+          "verification": {
+            "count": 1,
+            "p50_ms": 391.592,
+            "p95_ms": 391.592
+          },
+          "verification.command": {
+            "count": 1,
+            "p50_ms": 384.198,
+            "p95_ms": 384.198
+          },
+          "workspace.orphans": {
+            "count": 1,
+            "p50_ms": 0.019,
+            "p95_ms": 0.019
+          },
+          "workspace.prepare": {
+            "count": 1,
+            "p50_ms": 0.004,
+            "p95_ms": 0.004
+          },
+          "workspace.reconcile": {
+            "count": 1,
+            "p50_ms": 0.005,
+            "p95_ms": 0.005
+          }
+        },
+        "tool_calls": 10,
+        "tool_failures": 1,
+        "tool_failure_rate": 0.1,
+        "model_calls": 8,
+        "usage": {
+          "input_tokens": {
+            "known_total": 23582,
+            "known_calls": 8
+          },
+          "output_tokens": {
+            "known_total": 1155,
+            "known_calls": 8
+          },
+          "estimated_cost": {
+            "known_total": 0.056403999999999996,
+            "known_calls": 8
+          }
+        },
+        "estimated_cost_currency": "CNY",
+        "failure_signals": {
+          "patch_hash_mismatch": 1
+        }
+      }
+    }
+  ]
+}
