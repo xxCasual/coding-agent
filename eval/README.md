@@ -82,4 +82,6 @@ uv run --extra dev python eval/scripts/context_repair_replay.py \
   --out eval/results/context-repair-replay.json
 ```
 
-The default uses a scripted reference fix for the final delivery and makes zero model API calls. To measure provider input Token use and independent delivery in the continuation, use `--real-tail` with an approved ledger and a fresh output path. Only the continuation goes to DeepSeek, and the real tail does not receive the reference fix. The replay results are reported separately from the naturally occurring repairs in the formal and context matrices.
+The default uses a scripted reference fix for the final delivery and makes zero model API calls. On the six-case replay the average first continuation request fell from 22,856 to 15,119 serialized message and tool bytes, and all 12 scripted deliveries passed. [Replay evidence](../docs/validation/context-repair-replay-20261125.json)
+
+To measure provider input Token use and independent delivery in the continuation, use `--real-tail` with an approved ledger and a fresh output path. Only the continuation goes to DeepSeek, and the real tail does not receive the reference fix. The replay results are reported separately from the naturally occurring repairs in the formal and context matrices.

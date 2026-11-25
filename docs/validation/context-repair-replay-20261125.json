@@ -1,0 +1,205 @@
+{
+  "protocol": {
+    "model_tail": "scripted",
+    "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+    "planned_pairs": 6,
+    "commit": null,
+    "script_sha256": "68854467e0751ec1716bf38becc1be83b52781c4744745173a103a841d7ce4b9",
+    "manifest_sha256": "80d7111ee6104090aa9906562a026030f620b44a5db7b45b0cf0a142096e01d7",
+    "context_window_tokens": null,
+    "output_reserve_tokens": 4096,
+    "command_preview_chars": 6000,
+    "verified_commit": "0ff405eb62e7805651d3df9687817944308a365d"
+  },
+  "runs": [
+    {
+      "task_id": "hold-fs-fix-list-shape",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 20465,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-fix-list-shape",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 14367,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-fix-priority-enum",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 14610,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-fix-priority-enum",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 19732,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-feat-delete-item",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 20226,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-feat-delete-item",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 14790,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-llm-fix-missing-usage",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 15654,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-llm-fix-missing-usage",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 24849,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-llm-fix-empty-content",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 23024,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-llm-fix-empty-content",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 15923,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-pb-fix-blank-title",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 15367,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-pb-fix-blank-title",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 28841,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": null
+      },
+      "provider_input_tokens": null,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    }
+  ],
+  "interruptions": [],
+  "summary": {
+    "pairs": 6,
+    "passed_scripted_deliveries": 12,
+    "mean_serialized_bytes_off": 22856.166666666668,
+    "mean_serialized_bytes_on": 15118.5,
+    "relative_byte_reduction": 0.3385373750337254,
+    "provider_calls": 0
+  }
+}

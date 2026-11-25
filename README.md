@@ -28,6 +28,8 @@
 
 6 题上下文配对两侧各通过 3/6。全部配对中的输入 Token 均值从 285,712 降至 116,569，包含步数用尽和工具参数报错的提前终止。在两侧均通过的 3 题中，输入 Token 均值从 53,765 增至 69,815。所有任务均未进入多轮验收修复，现有数据不足以估算多轮修复场景的节省。 [上下文配对记录](docs/validation/eval-context-20261125.json)
 
+另用 6 道固定题做了受控回放。两侧都经历三次 pytest 验收失败，再用脚本化参考补丁通过交付。第三次失败后的首个续修请求中，消息和工具定义的平均序列化大小从 22,856 降至 15,119 字节，减少 33.9%。真实模型续修的 Token 用量仍待测。 [回放记录](docs/validation/context-repair-replay-20261125.json)
+
 截至 2026-09-24，R1–R4 的 Coding Agent 增量改造已交付：审查目标、任务模式、协作展示和预算内真实场景已接入现有架构。**R2 PostgreSQL 实库补验和本机 API/worker/CLI/Web 链路已通过**，并完成小型 FastAPI 真实开发与规划；过程中的缺陷及修复见 [完整链路报告](docs/fullstack-validation.md)。
 
 2026-10-06 补齐 [无 Key 完整链路冒烟](docs/validation/fullstack-smoke.md)：空数据库迁移、真实 PostgreSQL/Redis、HTTP API、Celery prefork、审批期间重启、checkpoint 续跑、真实 pytest 验收、补丁下载及 SSE 续读均通过。CI 增加 PostgreSQL/Redis service job；这条冒烟的模型决策是脚本化的，不代表真实模型效果。
