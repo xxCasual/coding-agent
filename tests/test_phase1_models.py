@@ -67,7 +67,9 @@ def test_core_models_validate_minimum_review_payload() -> None:
     assert session.status == "queued"
 
 
-def test_settings_default_to_deepseek_v4_pro() -> None:
-    settings = Settings()
+def test_settings_default_to_deepseek_v4_pro(monkeypatch) -> None:
+    monkeypatch.delenv("DEEPSEEK_MODEL", raising=False)
+    monkeypatch.delenv("DEEPSEEK_BASE_URL", raising=False)
+    settings = Settings(_env_file=None)
     assert settings.deepseek_base_url == "https://api.deepseek.com"
     assert settings.deepseek_model == "deepseek-v4-pro"
