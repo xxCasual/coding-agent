@@ -20,7 +20,9 @@
 | Test Loop | 待测 | 待测 | 待测 | 待测 |
 | Full Harness | 待测 | 待测 | 待测 | 待测 |
 
-6 题 DeepSeek Flash 试点已完成。Baseline 和 Test Loop 各通过 5/6，Full Harness 通过 6/6。32 题正式对照和 6 题上下文配对仍待出结果。 [试点记录](docs/validation/eval-pilot-20261125.json)
+6 题 DeepSeek Flash 试点已完成。Baseline 和 Test Loop 各通过 5/6，Full Harness 通过 6/6。 [试点记录](docs/validation/eval-pilot-20261125.json)
+
+6 题上下文配对两侧各通过 3/6。全部配对中的输入 Token 均值从 285,712 降至 116,569，包含步数用尽和工具参数报错的提前终止。在两侧均通过的 3 题中，输入 Token 均值从 53,765 增至 69,815。所有任务均未进入多轮验收修复，现有数据不足以估算多轮修复场景的节省。 [上下文配对记录](docs/validation/eval-context-20261125.json)
 
 截至 2026-09-24，R1–R4 的 Coding Agent 增量改造已交付：审查目标、任务模式、协作展示和预算内真实场景已接入现有架构。**R2 PostgreSQL 实库补验和本机 API/worker/CLI/Web 链路已通过**，并完成小型 FastAPI 真实开发与规划；过程中的缺陷及修复见 [完整链路报告](docs/fullstack-validation.md)。
 
