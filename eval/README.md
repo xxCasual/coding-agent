@@ -72,3 +72,14 @@ The context comparison keeps the test loop and both task budgets fixed for each 
 ## Recorded experiments
 
 The November 25 DeepSeek Flash pilot finished all 18 attempts. The context comparison finished all 12 attempts and observed zero multi-repair pairs. The formal run recorded 66 of 96 attempts before the shared ¥10 ledger could no longer reserve ¥0.50. All 22 scored formal tasks have results for all three arms. The repository retains the ten unscored task IDs and the original protocol. To resume a budget-interrupted run under a renewed budget, use the commit in its recorded protocol and the existing local output directory so scored attempts are reused. [Pilot](../docs/validation/eval-pilot-20261125.json) · [Context](../docs/validation/eval-context-20261125.json) · [Formal](../docs/validation/eval-formal-20261125.json)
+
+### Controlled repair-history replay
+
+The replay drives six frozen local tasks through three failed acceptance checks per arm. Both arms start with the same broken snapshot, two scripted unsuccessful edits, and full pytest diagnostic logs from the offline task image. The report measures the serialized messages and tool definitions immediately after the third failure and verifies that the run preserves the recent repair and both earlier repair attempts.
+
+```bash
+uv run --extra dev python eval/scripts/context_repair_replay.py \
+  --out eval/results/context-repair-replay.json
+```
+
+The default uses a scripted reference fix for the final delivery and makes zero model API calls. To measure provider input Token use and independent delivery in the continuation, use `--real-tail` with an approved ledger and a fresh output path. Only the continuation goes to DeepSeek, and the real tail does not receive the reference fix. The replay results are reported separately from the naturally occurring repairs in the formal and context matrices.
