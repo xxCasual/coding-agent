@@ -37,3 +37,7 @@ integration job 启动 PostgreSQL 16、Redis 7 service 容器，先探测服务�
 沿用独立 PostgreSQL、Redis、HTTP API 和 Celery prefork worker，运行 `scripts/fullstack-smoke.py --docker`。审批期间重启 API 和 worker 后，任务从 PostgreSQL checkpoint 恢复，容器内 pytest 通过，补丁可下载且 SHA-256 一致，原仓保持原样。验收还核对了 `execution.json` 中的 Docker 后端、容器名称和退出码。
 
 本机 Docker 测试检查了非 root、网络 `none`、CPU、内存、PID、只读根文件系统、Git 元数据和独立验收工作区，以及超时后的容器清理。使用脚本化模型，任务镜像为 `review-agent-task:dev`。该记录来自沙箱提交前的同一份工作区改动。[运行记录](fullstack-sandbox-20261124.json)
+
+## 干净提交复验（2026-11-26）
+
+从提交 `d9e3036` 启动本机 API 与 Celery prefork worker，使用独立 PostgreSQL 数据库、Redis 和 `review-agent-task:dev`。审批期间重启 API 和 worker，随后容器内 pytest 通过，补丁摘要一致。复验使用脚本化模型，显式覆盖本机 `.env` 的模型凭据与预算配置。[复验记录](fullstack-sandbox-20261126.json)

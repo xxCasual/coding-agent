@@ -252,7 +252,9 @@ def test_docker_workspace_isolation_and_hidden_acceptance(tmp_path: Path, monkey
         "assert not os.access('/', os.W_OK); "
         "assert not os.access('/workspace/.git', os.W_OK); "
         "assert pathlib.Path('../tracked.txt').is_file(); "
-        "pathlib.Path('proof.txt').write_text('sandbox'); "
+        "proof = pathlib.Path('proof.tmp'); "
+        "proof.write_text('sandbox'); "
+        "proof.replace('proof.txt'); "
         "time.sleep(60)"
     )
     handle = executor.start(
