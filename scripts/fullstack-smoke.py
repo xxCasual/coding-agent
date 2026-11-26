@@ -123,7 +123,18 @@ def smoke(report, *, use_docker=False):
             if name.endswith(("API_KEY", "TOKEN")):
                 env.pop(name)
         backend = "docker" if use_docker else "host"
-        env.update({"REVIEW_AGENT_DATA_ROOT": str(base / "data"), "REVIEW_AGENT_EXECUTOR_BACKEND": backend, "REVIEW_AGENT_APPROVAL_MODE": "confirm", "REVIEW_AGENT_AGENT_MAX_STEPS": "8", "REVIEW_AGENT_SKILLS_ENABLED": "false", "REVIEW_AGENT_MCP_SERVERS": "[]"})
+        env.update({
+            # Explicit blanks also override credentials in a developer's local .env.
+            "DEEPSEEK_API_KEY": "",
+            "GITHUB_TOKEN": "",
+            "REVIEW_AGENT_BUDGET_PATH": "",
+            "REVIEW_AGENT_DATA_ROOT": str(base / "data"),
+            "REVIEW_AGENT_EXECUTOR_BACKEND": backend,
+            "REVIEW_AGENT_APPROVAL_MODE": "confirm",
+            "REVIEW_AGENT_AGENT_MAX_STEPS": "8",
+            "REVIEW_AGENT_SKILLS_ENABLED": "false",
+            "REVIEW_AGENT_MCP_SERVERS": "[]",
+        })
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT, env=env, check=True)
         asyncio.run(setup_postgres_checkpointer(database))
         api = worker = None
