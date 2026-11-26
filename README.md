@@ -14,15 +14,15 @@
 
 **正式评测 · 32 题已预检**。题库分为 L1 10 题、L2 12 题、L3 10 题，包含 16 个上游修复、12 个保留题、4 个定向任务。每题在同一断网镜像中验证了原始快照的可见测试与隐藏验收均失败、参考修复通过两项检查、现有回归测试仍通过。Pass@1 以运行成功、补丁在干净快照重放成功、隐藏验收通过为准。 [评测流程](eval/README.md) · [预检记录](docs/validation/eval-corpus-20261125.json)
 
-| 对照（22 道已跑齐题目） | Pass@1 | 平均工具调用 | 平均单任务耗时 | 平均单任务成本估算 |
+| 对照（32 道题） | Pass@1 | 平均工具调用 | 平均单任务耗时 | 平均单任务成本估算 |
 | --- | --- | --- | --- | --- |
-| Baseline | 19/22（86.4%） | 15.18 | 17.52 秒 | ¥0.1125 / $0.0169 |
-| Test Loop | 19/22（86.4%） | 14.68 | 15.65 秒 | ¥0.1048 / $0.0157 |
-| Full Harness | 18/22（81.8%） | 17.00 | 19.27 秒 | ¥0.1589 / $0.0238 |
+| Baseline | 23/32（71.9%） | 19.75 | 22.62 秒 | ¥0.1699 / $0.0255 |
+| Test Loop | 21/32（65.6%） | 16.94 | 18.84 秒 | ¥0.1361 / $0.0204 |
+| Full Harness | 21/32（65.6%） | 18.81 | 21.49 秒 | ¥0.1868 / $0.0280 |
 
-预算保护在正式对照完成 66/96 次后停止了新请求。表中 22 题三组均完成，包含 L1 10 题、L2 9 题、L3 3 题。费用列按每组的完整 Token 记录和峰值缓存未命中单价估算。共享账本累计记账 ¥9.501289，包含一笔 ¥0.50 超时预留。 [正式对照记录](docs/validation/eval-formal-20261125.json) · [人民币价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) · [美元价格](https://api-docs.deepseek.com/quick_start/pricing/)
+DeepSeek Flash 的 96 次正式评测于 2026-11-26 跑齐。原 66 次结果沿用冻结协议，续跑了剩余 30 次。费用列按完整 Token 用量及峰值缓存未命中单价估算。 [正式对照记录](docs/validation/eval-formal-20261126.json) · [人民币价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) · [美元价格](https://api-docs.deepseek.com/quick_start/pricing/)
 
-这 22 题里，7 次耗尽 Agent 步数，3 次在交付后未通过隐藏验收。3 次隐藏验收失败来自同一道按名称查询题。可见测试检查无匹配结果，隐藏验收检查连续创建两条记录后仍能查到正确结果。 [正式对照记录](docs/validation/eval-formal-20261125.json)
+三组均通过全部 L1 题。L3 中 Baseline 通过 4/10，Test Loop 与 Full Harness 各通过 3/10。31 次失败中，18 次耗尽 Agent 步数，9 次发生模型工具参数解析错误，4 次未通过独立隐藏验收。Test Loop 比 Baseline 少通过 2 题，平均耗时低 16.7%。Full Harness 与 Test Loop 各赢回一题，整体通过数相同。 [失败归因与逐题对照](docs/validation/eval-formal-20261126.json)
 
 6 题 DeepSeek Flash 试点已完成。Baseline 和 Test Loop 各通过 5/6，Full Harness 通过 6/6。 [试点记录](docs/validation/eval-pilot-20261125.json)
 
