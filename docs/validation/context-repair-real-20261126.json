@@ -1,0 +1,227 @@
+{
+  "protocol": {
+    "model_tail": "deepseek",
+    "task_image_id": "sha256:7b693aad9a7b37a044c9e5f8aa43a45b4abee9b859b39128015cde93fd3bd952",
+    "planned_pairs": 6,
+    "commit": "e112f57aa77dd860f7d0c58a0ee7c0b578969db4",
+    "script_sha256": "68854467e0751ec1716bf38becc1be83b52781c4744745173a103a841d7ce4b9",
+    "manifest_sha256": "80d7111ee6104090aa9906562a026030f620b44a5db7b45b0cf0a142096e01d7",
+    "context_window_tokens": null,
+    "output_reserve_tokens": 4096,
+    "command_preview_chars": 6000,
+    "profile": {
+      "id": "deepseek",
+      "base_url": "https://api.deepseek.com",
+      "model": "deepseek-flash",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "protocol_mode": "native_tools",
+      "timeout_seconds": 45.0,
+      "max_retries": 1,
+      "context_window_tokens": null,
+      "price_input_per_1m": 2.0,
+      "price_output_per_1m": 8.0,
+      "price_as_of": "2026-11-25",
+      "verified": false
+    }
+  },
+  "runs": [
+    {
+      "task_id": "hold-fs-fix-list-shape",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 20465,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": 5406
+      },
+      "provider_input_tokens": 38146,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-fix-list-shape",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 14367,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": 3958
+      },
+      "provider_input_tokens": 28944,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-fix-priority-enum",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 14610,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": 4058
+      },
+      "provider_input_tokens": 59096,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-fix-priority-enum",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 19732,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": 5238
+      },
+      "provider_input_tokens": 29464,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-feat-delete-item",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 20226,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": 5377
+      },
+      "provider_input_tokens": 30366,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-fs-feat-delete-item",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 14790,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": 4117
+      },
+      "provider_input_tokens": 41034,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-llm-fix-missing-usage",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 15654,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": 4266
+      },
+      "provider_input_tokens": 29596,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-llm-fix-missing-usage",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 24849,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": 6720
+      },
+      "provider_input_tokens": 47834,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-llm-fix-empty-content",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 23024,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": 6021
+      },
+      "provider_input_tokens": 41211,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-llm-fix-empty-content",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 15923,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": 4224
+      },
+      "provider_input_tokens": 24777,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-pb-fix-blank-title",
+      "optimization": true,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 15367,
+        "folded_repairs": 2,
+        "repair_messages": 1,
+        "first_provider_input_tokens": 4300
+      },
+      "provider_input_tokens": 31466,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    },
+    {
+      "task_id": "hold-pb-fix-blank-title",
+      "optimization": false,
+      "repair_rounds": 3,
+      "first_tail_request": {
+        "serialized_bytes": 28841,
+        "folded_repairs": 0,
+        "repair_messages": 3,
+        "first_provider_input_tokens": 7880
+      },
+      "provider_input_tokens": 43111,
+      "delivery_passed": true,
+      "outcome": "success",
+      "failure_code": null
+    }
+  ],
+  "interruptions": [],
+  "recorded_at": "2026-11-26T10:45:37+08:00",
+  "summary": {
+    "off": {
+      "attempts": 6,
+      "delivery_passes": 6,
+      "mean_first_provider_input_tokens": 6107,
+      "mean_continuation_provider_input_tokens": 38355.333333333336
+    },
+    "on": {
+      "attempts": 6,
+      "delivery_passes": 6,
+      "mean_first_provider_input_tokens": 4153.833333333333,
+      "mean_continuation_provider_input_tokens": 35818.833333333336
+    },
+    "relative_first_request_input_reduction": 0.31982424540145193,
+    "relative_continuation_input_reduction": 0.06613161142300938
+  }
+}
