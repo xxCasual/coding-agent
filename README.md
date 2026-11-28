@@ -12,17 +12,17 @@
 
 ![Langfuse 修复时间线](docs/demos/langfuse-repair.png)
 
-**正式评测 · 32 题已预检**。题库分为 L1 10 题、L2 12 题、L3 10 题，包含 16 个上游修复、12 个保留题、4 个定向任务。每题在同一断网镜像中验证了原始快照的可见测试与隐藏验收均失败、参考修复通过两项检查、现有回归测试仍通过。Pass@1 以运行成功、补丁在干净快照重放成功、隐藏验收通过为准。 [评测流程](eval/README.md) · [预检记录](docs/validation/eval-corpus-20261125.json)
+**正式评测 · 32 题已预检**。题库分为 L1 10 题、L2 12 题、L3 10 题，包含 16 个上游修复（Starlette / FastAPI / SQLModel）、12 个保留题、4 个定向任务。`Baseline` 仅接收干净源码快照且关闭自动验收闭环；`Test Loop` 与 `Full Harness` 挂载冻结可见测试并开启自动验收修复闭环。每题在同一断网镜像中验证了原始快照的可见测试与隐藏验收均失败、参考修复通过两项检查、现有回归测试仍通过。Pass@1 以运行成功、补丁在干净快照重放成功、隐藏验收通过为准。 [评测流程](eval/README.md) · [预检记录](docs/validation/eval-corpus-20261128.json)
 
-| 对照（32 道题） | Pass@1 | 平均工具调用 | 平均单任务耗时 | 平均单任务成本估算 |
-| --- | --- | --- | --- | --- |
-| Baseline | 23/32（71.9%） | 19.75 | 22.62 秒 | ¥0.1699 / $0.0255 |
-| Test Loop | 21/32（65.6%） | 16.94 | 18.84 秒 | ¥0.1361 / $0.0204 |
-| Full Harness | 21/32（65.6%） | 18.81 | 21.49 秒 | ¥0.1868 / $0.0280 |
+| 对照（32 道题） | Pass@1 | L1 / L2 / L3 | 平均工具调用 | 平均单任务耗时 | 平均单任务成本估算 |
+| --- | --- | --- | --- | --- | --- |
+| Baseline | 22/32（68.8%） | 9/10 · 7/12 · 6/10 | 22.00 | 22.71 秒 | ¥0.2416 / $0.0362 |
+| Test Loop | 23/32（71.9%） | 10/10 · 8/12 · 5/10 | 18.81 | 18.70 秒 | ¥0.1900 / $0.0285 |
+| Full Harness | **27/32（84.4%）** | **10/10 · 11/12 · 6/10** | 21.78 | 21.89 秒 | ¥0.2568 / $0.0385 |
 
-DeepSeek Flash 的 96 次正式评测于 2026-11-26 跑齐。原 66 次结果沿用冻结协议，续跑了剩余 30 次。费用列按完整 Token 用量及峰值缓存未命中单价估算。 [正式对照记录](docs/validation/eval-formal-20261126.json) · [人民币价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) · [美元价格](https://api-docs.deepseek.com/quick_start/pricing/)
+DeepSeek Flash 的 96 次正式评测于 2026-11-28 跑齐（前 52 次触及原 10 元账本上限暂停，授权上调至 20 元后无缝续跑剩余 44 次）。费用列按完整 Token 用量及峰值缓存未命中单价估算。 [正式对照记录](docs/validation/eval-formal-20261128.json) · [上一轮基线诊断记录](docs/validation/eval-formal-20261126.json) · [人民币价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) · [美元价格](https://api-docs.deepseek.com/quick_start/pricing/)
 
-三组均通过全部 L1 题。L3 中 Baseline 通过 4/10，Test Loop 与 Full Harness 各通过 3/10。31 次失败中，18 次耗尽 Agent 步数，9 次发生模型工具参数解析错误，4 次未通过独立隐藏验收。Test Loop 比 Baseline 少通过 2 题，平均耗时低 16.7%。Full Harness 与 Test Loop 各赢回一题，整体通过数相同。 [失败归因与逐题对照](docs/validation/eval-formal-20261126.json)
+`Test Loop` 相比 `Baseline` 提升 Pass@1 的同时，将平均耗时缩短 **17.7%**、平均工具调用减少 **14.5%**、单任务峰值估算成本降低 **21.4%**；`Full Harness`（叠加按需 Skills 与独立只读 Reviewer）相对 `Test Loop` **净赢回 4 题且 0 回退**（L2 通过率由 66.7% 跃升至 **91.7%**），相对 `Baseline` 整体提升 **15.6 个百分点**。24 次未通过尝试中，17 次耗尽步数上限（`step_budget`），7 次未通过独立隐藏验收；运行期捕获的 9 次模型流式工具参数 JSON 截断（`invalid_tool_arguments`）均经协议重试机制自动恢复，未恢复协议失败由上一轮的 9 次降至 **0 次**。 [失败归因与逐题对照](docs/validation/eval-formal-20261128.json)
 
 6 题 DeepSeek Flash 试点已完成。Baseline 和 Test Loop 各通过 5/6，Full Harness 通过 6/6。 [试点记录](docs/validation/eval-pilot-20261125.json)
 
