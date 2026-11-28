@@ -199,7 +199,10 @@ def _shorten_tool(message: Message) -> Message:
 def _recent_user_ids(history: list[Message], ingested: list[str]) -> set[int]:
     recent = [message for message in history if message.role == "user"]
     injected = set(ingested)
-    primary = next((message for message in reversed(recent) if message.message_id in injected), None)
+    primary = next(
+        (message for message in reversed(recent) if message.message_id in injected),
+        recent[0] if recent else None,
+    )
     return {id(message) for message in [*recent[-1:], primary] if message is not None}
 
 

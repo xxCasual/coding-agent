@@ -21,7 +21,7 @@ Frozen sample trees, task manifests, and trusted hidden acceptance live here.
 | Retained local held-out scenarios | 12 | Input tree digest and local reference patch |
 | Purpose-built scenarios | 4 | Input tree digest and local reference patch |
 
-The set has 10 L1, 12 L2 and 10 L3 tasks. Each task has an editable scope. The fixed public test is present in all three arms. The evaluator can run the private acceptance only after scoring the delivery. Public open-source fixes can be in model training data, so the source mix should be reported with the scores. Here, held-out means the scenarios are reserved from Agent prompting and tuning.
+The set has 10 L1, 12 L2 and 10 L3 tasks. Each task has an editable scope. The fixed public test is materialized into the `test-loop` and `full` workspaces, while `baseline` receives the clean source snapshot without `coding_eval_visible.py`. The evaluator can run the private acceptance only after scoring the delivery. Public open-source fixes can be in model training data, so the source mix should be reported with the scores. Here, held-out means the scenarios are reserved from Agent prompting and tuning.
 
 Build the task and corpus images, then preflight each manifest. Upstream snapshots are acquired by the host and cached under `REVIEW_AGENT_DATA_ROOT`. All tests run offline inside the task image.
 

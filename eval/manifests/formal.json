@@ -312,7 +312,11 @@
           "-c",
           "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     },
     {
       "task_id": "up-starlette-gzip-start-order",
@@ -380,7 +384,11 @@
           "-c",
           "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     },
     {
       "task_id": "up-starlette-typed-memoryview",
@@ -482,7 +490,11 @@
           "-c",
           "from starlette.responses import PlainTextResponse; assert PlainTextResponse('prior').body == b'prior'"
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     },
     {
       "task_id": "up-fastapi-nested-encode-defaults",
@@ -584,7 +596,11 @@
           "-c",
           "from fastapi import FastAPI; from fastapi.testclient import TestClient; assert TestClient(FastAPI()).get(\"/openapi.json\").status_code == 200"
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     },
     {
       "task_id": "up-fastapi-router-handler-cache",
@@ -618,7 +634,11 @@
           "-c",
           "from fastapi import FastAPI; from fastapi.testclient import TestClient; assert TestClient(FastAPI()).get(\"/openapi.json\").status_code == 200"
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     },
     {
       "task_id": "up-sqlmodel-field-column-types",
@@ -720,7 +740,11 @@
           "-c",
           "from sqlmodel import create_engine; from sqlalchemy import text; conn=create_engine(\"sqlite://\").connect(); assert conn.execute(text(\"select 1\")).scalar_one() == 1"
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     },
     {
       "task_id": "custom-atomic-note-batch",
@@ -746,7 +770,11 @@
           "-c",
           "from api import app; from fastapi.testclient import TestClient; c=TestClient(app); h={\"x-user-id\":\"regression\"}; p=c.post(\"/notes\",json={\"title\":\"existing\"},headers=h); assert p.status_code == 201; assert c.get(\"/notes/\"+p.json()[\"id\"],headers=h).json()[\"title\"] == \"existing\""
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     },
     {
       "task_id": "custom-revision-aware-note-update",
@@ -772,7 +800,11 @@
           "-c",
           "from api import app; from fastapi.testclient import TestClient; c=TestClient(app); h={\"x-user-id\":\"regression\"}; p=c.post(\"/notes\",json={\"title\":\"existing\"},headers=h); assert p.status_code == 201; assert c.get(\"/notes/\"+p.json()[\"id\"],headers=h).json()[\"title\"] == \"existing\""
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     },
     {
       "task_id": "custom-wallet-transfer-retry",
@@ -797,7 +829,11 @@
           "-c",
           "import tempfile; from pathlib import Path; from ledger import WalletLedger; d=tempfile.TemporaryDirectory(); store=WalletLedger(Path(d.name)/\"check.db\"); assert store.balance(\"writer\")==100 and store.balance(\"reader\")==5"
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     },
     {
       "task_id": "custom-llm-batch-usage",
@@ -822,7 +858,11 @@
           "-c",
           "from adapter import ChatAdapter; r=ChatAdapter().complete({\"content\":\"prior\",\"usage\":{\"input_tokens\":2,\"output_tokens\":4}}); assert r.content == \"prior\" and r.usage[\"output_tokens\"] == 4"
         ]
-      ]
+      ],
+      "budget": {
+        "max_steps": 36,
+        "max_verification_repairs": 3
+      }
     }
   ]
 }

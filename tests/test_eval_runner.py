@@ -406,3 +406,77 @@ def test_eval_failure_reason_uses_model_error_event() -> None:
     assert "Connection error" in reason
     assert reason != "implementation"
 
+
+def test_eval_recovers_from_transient_invalid_tool_arguments_json(tmp_path: Path) -> None:
+    sample = _tiny_sample(tmp_path)
+    script = _hidden_ok(tmp_path)
+    model = FakeAsyncModelClient(
+        [
+            ModelTurnResult(
+                finish_reason="error",
+                raw_error="Incomplete or invalid tool arguments JSON at index 0",
+                error_code="invalid_tool_arguments",
+            ),
+            _patch_turn(GOOD_PATCH),
+            ModelTurnResult(content="done", finish_reason="stop"),
+        ]
+    )
+    result = run_eval_task(
+        _task(tmp_path, script, task_id="demo-proto-recover"),
+        variant="test-loop",
+        repo_root=tmp_path,
+        model_client=model,
+        settings=_settings(tmp_path),
+        sample_root=sample,
+    )
+    assert result.delivery_passed is True
+    assert result.outcome == "success"
+    assert any("invalid_tool_arguments" in m.content for m in model.seen_messages[1])
+
+
+def test_eval_fails_as_model_protocol_after_exhausting_protocol_retries(tmp_path: Path) -> None:
+    sample = _tiny_sample(tmp_path)
+    script = _hidden_ok(tmp_path)
+    bad = ModelTurnResult(
+        finish_reason="error",
+        raw_error="Incomplete or invalid tool arguments JSON at index 0",
+        error_code="invalid_tool_arguments",
+    )
+    model = FakeAsyncModelClient([bad, bad, bad])
+    result = run_eval_task(
+        _task(tmp_path, script, task_id="demo-proto-exhaust"),
+        variant="test-loop",
+        repo_root=tmp_path,
+        model_client=model,
+        settings=_settings(tmp_path),
+        sample_root=sample,
+    )
+    assert result.delivery_passed is False
+    assert result.run_status == "failed"
+    assert result.outcome == "model_protocol"
+    assert result.failure_code == "invalid_tool_arguments"
+
+
+def test_baseline_omits_visible_test_while_test_loop_mounts_it(tmp_path: Path) -> None:
+    sample = _tiny_sample(tmp_path)
+    script = _hidden_ok(tmp_path)
+    visible = tmp_path / "visible.py"
+    visible.write_text("from app import VALUE\ndef test_v():\n    assert VALUE == 2\n", encoding="utf-8")
+    task = replace(_task(tmp_path, script, task_id="demo-vis"), visible_test=visible)
+
+    base_model = FakeAsyncModelClient([_patch_turn(GOOD_PATCH), ModelTurnResult(content="done", finish_reason="stop")])
+    base_res = run_eval_task(
+        task, variant="baseline", repo_root=tmp_path, model_client=base_model,
+        settings=_settings(tmp_path), sample_root=sample,
+    )
+    loop_model = FakeAsyncModelClient([_patch_turn(GOOD_PATCH), ModelTurnResult(content="done", finish_reason="stop")])
+    loop_res = run_eval_task(
+        task, variant="test-loop", repo_root=tmp_path, model_client=loop_model,
+        settings=_settings(tmp_path), sample_root=sample,
+    )
+    assert base_res.candidate_hash == base_res.tree_hash
+    assert loop_res.candidate_hash != loop_res.tree_hash
+    assert not any("coding_eval_visible.py" in m.content for m in base_model.seen_messages[0])
+    assert any("coding_eval_visible.py" in m.content for m in loop_model.seen_messages[0])
+
+

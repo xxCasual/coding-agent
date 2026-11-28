@@ -98,13 +98,22 @@ def run_matrix(
         if any(not row["passed"] for row in checks):
             raise ValueError("Corpus preflight failed. See preflight.json")
         _write_json(protocol_path, protocol)
-        candidate_hashes = {row["task_id"]: row["candidate_hash"] for row in checks}
+        arm_variants = {name: variant for name, variant, _ in arms}
+        expected_hashes = {
+            (row["task_id"], name): (
+                row.get("tree_hash", row["candidate_hash"])
+                if variant == "baseline"
+                else row["candidate_hash"]
+            )
+            for row in checks
+            for name, variant in arm_variants.items()
+        }
         journal = output / "runs.jsonl"
         rows = read_jsonl(journal) if journal.exists() else []
         completed = {(row["task_id"], row["arm"]) for row in rows}
         expected = {(task.task_id, name) for task in tasks for name, _, _ in arms}
         if len(completed) != len(rows) or not completed <= expected or any(
-            row["candidate_hash"] != candidate_hashes[row["task_id"]] for row in rows
+            row["candidate_hash"] != expected_hashes[(row["task_id"], row["arm"])] for row in rows
         ):
             raise ValueError("Existing evaluation rows do not match the frozen inputs")
         for index, task in enumerate(tasks):
@@ -117,7 +126,7 @@ def run_matrix(
                 result = run_eval_task(task, variant=variant, repo_root=repo_root, code_commit=commit,
                                        settings=selected, profile_id=profile_id, image_id=image)
                 row = {**result.to_json(), "arm": name}
-                if result.candidate_hash != candidate_hashes[task.task_id]:
+                if result.candidate_hash != expected_hashes[(task.task_id, name)]:
                     raise ValueError(f"{task.task_id}: generated snapshot differs from preflight")
                 try:
                     trace = load_trace(data_root, result.run_id) if result.run_id else None

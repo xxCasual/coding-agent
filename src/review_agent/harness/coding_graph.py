@@ -50,6 +50,10 @@ EventSink = Callable[[AgentEvent], None]
 AsyncModelComplete = Callable[..., Awaitable[Any]]
 
 
+RECOVERABLE_PROTOCOL_ERRORS = frozenset({"invalid_tool_arguments", "invalid_tool_call"})
+MAX_PROTOCOL_RETRIES = 2
+
+
 class RepairAttempt(TypedDict):
     round: int
     workspace_revision: str
@@ -67,6 +71,7 @@ class CodingGraphState(TypedDict, total=False):
     pending_tool_calls: list[dict[str, Any]]
     tool_cursor: int
     step_count: int
+    protocol_retries: int
     repair_rounds: int
     workspace_revision: str
     cancel_requested: bool
@@ -379,6 +384,41 @@ class CodingGraphApp:
                 deps.store.update_run(run_id, status=RunStatus.INTERRUPTED)
                 _emit(deps, run_id, "run.interrupted", f"Model timed out: {turn.raw_error}")
                 _graph_interrupt({"reason": "model_timeout", "run_id": run_id, "error": turn.raw_error})
+            protocol_retries = int(state.get("protocol_retries") or 0)
+            if (
+                error_code in RECOVERABLE_PROTOCOL_ERRORS
+                and protocol_retries < MAX_PROTOCOL_RETRIES
+                and step_count < deps.settings.review_agent_agent_max_steps
+            ):
+                next_retry = protocol_retries + 1
+                retry_note = (
+                    f"Tool call protocol error ({error_code}): {turn.raw_error}. "
+                    "Your previous tool call arguments were invalid or truncated JSON and were not executed. "
+                    "Retry with valid JSON arguments; if applying a large edit, split it into smaller patches."
+                )
+                deps.store.append_message(
+                    Message(
+                        role="user",
+                        content=retry_note,
+                        message_id=str(uuid.uuid4()),
+                        session_id=session_id,
+                        run_id=run_id,
+                    )
+                )
+                _emit(
+                    deps,
+                    run_id,
+                    "model.protocol_retry",
+                    f"Recovering from {error_code} (retry {next_retry}/{MAX_PROTOCOL_RETRIES}): {turn.raw_error}",
+                    payload={"error_code": error_code, "retry": next_retry},
+                )
+                return {
+                    "done": False,
+                    "protocol_retries": next_retry,
+                    "step_count": step_count,
+                    "phase": "ingest",
+                    "loaded_memory_count": len(loaded.entries),
+                }
             msg = f"Model error: {turn.raw_error}"
             deps.store.update_run(run_id, status=RunStatus.FAILED)
             _emit(
@@ -444,6 +484,7 @@ class CodingGraphApp:
             return {
                 "pending_tool_calls": [_tool_call_to_dict(tc) for tc in normalized],
                 "tool_cursor": 0,
+                "protocol_retries": 0,
                 "step_count": step_count,
                 "phase": "tool",
                 "loaded_memory_count": len(loaded.entries),
@@ -460,6 +501,7 @@ class CodingGraphApp:
         return {
             "pending_tool_calls": [],
             "tool_cursor": 0,
+            "protocol_retries": 0,
             "step_count": step_count,
             "final_message": content or "",
             "phase": "accept",
@@ -823,6 +865,7 @@ async def run_coding_graph(
         "pending_tool_calls": [],
         "tool_cursor": 0,
         "step_count": 0,
+        "protocol_retries": 0,
         "repair_rounds": 0,
         "workspace_revision": compute_workspace_revision(deps.workspace_root),
         "cancel_requested": False,

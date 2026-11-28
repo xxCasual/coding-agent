@@ -42,9 +42,15 @@ def task_source(task: EvalTask, repo_root: Path, data_root: Path) -> Path:
     return origin
 
 
-def materialize_task(task: EvalTask, source: Path, destination: Path) -> tuple[str, str]:
+def materialize_task(
+    task: EvalTask,
+    source: Path,
+    destination: Path,
+    *,
+    include_visible_test: bool = True,
+) -> tuple[str, str]:
     source_hash = materialize_sample(source, destination)
-    if task.visible_test is not None:
+    if include_visible_test and task.visible_test is not None:
         fixture = destination / VISIBLE_TEST_NAME
         if fixture.exists():
             raise ValueError(f"{task.task_id}: source collides with the visible test file")

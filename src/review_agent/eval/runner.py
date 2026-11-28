@@ -130,7 +130,10 @@ def run_eval_task(
         raise ValueError("Upstream evaluation requires the Docker task executor")
     attempt_id = uuid.uuid4().hex
     work = data_root / "eval-origins" / f"{task.task_id}-{attempt_id}"
-    tree_hash, candidate_hash = materialize_task(task, origin, work)
+    include_visible = variant != "baseline"
+    tree_hash, candidate_hash = materialize_task(
+        task, origin, work, include_visible_test=include_visible
+    )
     if task.tree_hash and task.tree_hash != tree_hash:
         return _result(
             task,
@@ -169,7 +172,7 @@ def run_eval_task(
     requirement = task.requirement
     if task.allowed_paths:
         requirement += "\n\nEditable paths: " + ", ".join(task.allowed_paths) + "."
-    if task.visible_test is not None:
+    if include_visible and task.visible_test is not None:
         requirement += "\nThe supplied coding_eval_visible.py is a fixed test. Leave it unchanged."
     run = service.create_run(
         session.session_id,
