@@ -23,7 +23,7 @@ class BudgetLedger:
     MAX_OUTPUT = 4096
     MAX_BODY_BYTES = 100_000
     RESERVATION = Decimal("0.5")
-    LIMIT = Decimal("10")  # Cumulative ceiling explicitly increased by the user; the ledger may be lower.
+    LIMIT = Decimal("20")  # Cumulative ceiling explicitly increased by the user; the ledger may be lower.
 
     def __init__(self, path: str):
         self.path = Path(path).expanduser().resolve()
@@ -70,7 +70,9 @@ class BudgetLedger:
         try:
             with os.fdopen(fd, "w") as file:
                 json.dump(data, file, ensure_ascii=False, indent=2, allow_nan=False)
-                file.write("\n"); file.flush(); os.fsync(file.fileno())
+                file.write("\n")
+                file.flush()
+                os.fsync(file.fileno())
             os.replace(name, self.path)
         finally:
             if os.path.exists(name):

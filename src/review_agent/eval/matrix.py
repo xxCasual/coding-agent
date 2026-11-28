@@ -91,8 +91,17 @@ def run_matrix(
     with (output / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         protocol_path = output / "protocol.json"
-        if protocol_path.exists() and json.loads(protocol_path.read_text()) != protocol:
-            raise ValueError("The output directory belongs to a different evaluation protocol")
+        if protocol_path.exists():
+            recorded = json.loads(protocol_path.read_text())
+            if {k: v for k, v in recorded.items() if k not in {"commit", "resumed_commits"}} != {
+                k: v for k, v in protocol.items() if k != "commit"
+            }:
+                raise ValueError("The output directory belongs to a different evaluation protocol")
+            if recorded.get("commit") != commit:
+                prior = list(recorded.get("resumed_commits") or [recorded["commit"]])
+                if commit not in prior:
+                    prior.append(commit)
+                protocol["resumed_commits"] = prior
         checks = preflight_manifest(manifest, repo_root, settings)
         _write_json(output / "preflight.json", checks)
         if any(not row["passed"] for row in checks):

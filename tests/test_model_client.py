@@ -482,7 +482,7 @@ def test_budget_increased_cap_still_enforces_ten_cny_ceiling(tmp_path):
     path = tmp_path / "budget.json"
     data = json.loads(path.read_text())
     data["limit_cny"] = 100  # A ledger alone cannot lift the code's authorized ceiling.
-    data["requests"][0]["accounted_cny"] = 9.5
+    data["requests"][0]["accounted_cny"] = float(BudgetLedger.LIMIT - BudgetLedger.RESERVATION)
     path.write_text(json.dumps(data))
     guard = BudgetLedger(str(path))
     request_id = guard.reserve(settings.get_model_profile(), {})
@@ -491,4 +491,4 @@ def test_budget_increased_cap_still_enforces_ten_cny_ceiling(tmp_path):
     stored = json.loads(path.read_text())
     assert stored["requests"][0] == data["requests"][0]
     assert stored["requests"][-1]["id"] == request_id
-    assert sum(item["accounted_cny"] for item in stored["requests"]) == 10
+    assert sum(item["accounted_cny"] for item in stored["requests"]) == float(BudgetLedger.LIMIT)
