@@ -193,6 +193,7 @@ def test_postgres_task_mode_migration_preserves_legacy_runs() -> None:
 
     from alembic import command
     from alembic.config import Config
+    from alembic.script import ScriptDirectory
     from sqlalchemy.exc import IntegrityError
 
     engine = create_db_engine(_connect_or_skip())
@@ -201,6 +202,7 @@ def test_postgres_task_mode_migration_preserves_legacy_runs() -> None:
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "alembic"))
     config.set_main_option("sqlalchemy.url", DATABASE_URL)
+    head = ScriptDirectory.from_config(config).get_current_head()
     command.stamp(config, "base")
     command.upgrade(config, "0004_tool_replay_category")
     with engine.begin() as conn:
@@ -216,7 +218,7 @@ def test_postgres_task_mode_migration_preserves_legacy_runs() -> None:
             "SELECT task_mode, review_target, requirement FROM runs WHERE run_id='legacy-run'"
         ).one()
         assert tuple(row) == ("develop", None, "legacy requirement")
-        assert conn.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == "0005_run_task_mode"
+        assert conn.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == head
     with pytest.raises(IntegrityError):
         with engine.begin() as conn:
             conn.exec_driver_sql("UPDATE runs SET task_mode='unsupported' WHERE run_id='legacy-run'")
