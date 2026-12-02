@@ -124,9 +124,8 @@ def test_memory_organizer_respects_existing_lock(tmp_path: Path) -> None:
             content="second line",
         )
     )
-    store.lock_path.write_text("locked\n", encoding="utf-8")
-
-    changed = MemoryOrganizer(store, file_threshold=2).compact_if_needed()
+    with store.locked():
+        changed = MemoryOrganizer(store, file_threshold=2).compact_if_needed()
 
     assert changed is False
     assert store.lock_path.exists()

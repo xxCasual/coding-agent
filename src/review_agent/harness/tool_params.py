@@ -221,3 +221,18 @@ TOOL_PARAMS: dict[str, type[_StrictModel]] = {
     "read_skill_resource": ReadSkillResourceParams,
     "run_skill_script": RunSkillScriptParams,
 }
+
+
+class DelegateExploreParams(_StrictModel):
+    question: str = Field(min_length=1, max_length=1500)
+    path_hints: list[str] = Field(default_factory=list, max_length=12)
+
+
+class DelegatePlanParams(_StrictModel):
+    question: str = Field(min_length=1, max_length=3000)
+
+
+class WebSearchParams(_StrictModel):
+    package: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,59}$")
+    symbol: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_.]{0,79}$")
+    version: str = Field(default="", pattern=r"^[0-9A-Za-z.\-]{0,20}$")

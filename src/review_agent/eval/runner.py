@@ -113,6 +113,10 @@ def run_eval_task(
     sample_root: Path | None = None,
     python_executable: str | None = None,
     image_id: str | None = None,
+    experiment: str | None = None,
+    memory_store: InMemoryTaskStore | None = None,
+    memory_workspace_id: str | None = None,
+    reflection_client: Any | None = None,
 ) -> EvalResult:
     started = time.perf_counter()
     acceptance = _acceptance_for(task, variant)
@@ -120,7 +124,19 @@ def run_eval_task(
     variant_settings = apply_variant(base_settings, variant)
     max_steps = int(task.budget.get("max_steps", 24))
     max_repairs = int(task.budget.get("max_verification_repairs", 2))
+    expanded = experiment in {"full-expanded", "full-explorer"}
+    if expanded:
+        max_steps *= 2
+    mode = {"memory-seed": "readwrite", "memory-read": "readonly"}.get(experiment, "off")
     variant_settings = variant_settings.model_copy(update={
+        "review_agent_explorer_enabled": experiment == "full-explorer",
+        "review_agent_planner_mode": "off",
+        "review_agent_web_search_enabled": False,
+        "review_agent_memory_enabled": mode != "off",
+        "review_agent_memory_mode": mode,
+        "review_agent_memory_reflection_enabled": experiment == "memory-seed",
+        "review_agent_total_model_calls": max_steps if expanded else None,
+        "review_agent_parallel_explorers": 1,
         "review_agent_agent_max_steps": max_steps,
         "review_agent_max_verification_repairs": max_repairs,
     })
@@ -156,9 +172,9 @@ def run_eval_task(
         )
 
     manager = WorkspaceManager(data_root)
-    workspace_id = f"eval-{attempt_id}"
+    workspace_id = memory_workspace_id or f"eval-{attempt_id}"
     manager.register(workspace_id, work, display_name=task.task_id)
-    store = InMemoryTaskStore()
+    store = memory_store if memory_store is not None else InMemoryTaskStore()
     service = TaskService(
         store,
         manager,
@@ -193,12 +209,27 @@ def run_eval_task(
         run_status = RunStatus.FAILED.value
 
     latest = store.get_run(run.run_id) or run
+    reflection = {}
+    if experiment == "memory-seed" and (latest.orchestration or {}).get("reflection"):
+        import asyncio
+        from review_agent.harness.memory.reflection import reflect_run
+
+        if reflection_client is None:
+            raise ValueError("Memory seed requires an explicit reflection client")
+        asyncio.run(reflect_run(store, run.run_id, reflection_client))
+        latest = store.get_run(run.run_id) or run
+        intent = (latest.orchestration or {}).get("reflection", {})
+        reflection = {key: intent.get(key) for key in ("status", "memory_ids", "usage")}
     events = store.list_events(run.run_id)
     budget = {
         **task.budget, **(latest.budget or {}),
         "max_steps": max_steps,
         "max_verification_repairs": max_repairs,
         "repair_rounds": sum(event.type == "verification.repair" for event in events),
+        **({"reflection": reflection} if reflection else {}),
+        **({"memory_recall": [event.payload for event in events
+                              if event.type in {"memory.suggested", "memory.read"}]}
+           if experiment == "memory-read" else {}),
     }
     prepared = manager.get_run(run.run_id)
     hidden = None

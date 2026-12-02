@@ -251,6 +251,7 @@ async def run_delegated_review(
             target=resolved,
             material=material,
             cache_key=cache_key,
+            model_call_scope=(extra_started or {}).get("call_id"),
         )
         if observation is not None:
             observation["status"] = result.status
@@ -309,6 +310,7 @@ class LocalReviewService:
         target: ReviewTarget | None = None,
         material: dict | None = None,
         cache_key: str = "",
+        model_call_scope: str | None = None,
     ) -> ReviewResult:
         self.target = target
         self.cache_key = cache_key
@@ -385,6 +387,21 @@ class LocalReviewService:
         seed += "\nTarget: " + (target.model_dump_json() if target else "run_changes")
         seed += "\nSelected paths (not a diff):\n" + path_context
         seed += "\nUnchecked/limitations:\n" + "\n".join(unchecked)
+        run = self.store.get_run(run_id)
+        if run:
+            from review_agent.harness.orchestration import options
+
+            mode = options(run).get("memory_mode")
+            if mode in {"readonly", "readwrite"}:
+                from review_agent.harness.memory.engineering import EngineeringMemory
+
+                session = self.store.get_session(run.session_id)
+                if session is not None:
+                    memory = EngineeringMemory(self.store, run, session.workspace_id, self.workspace_root, mode, None)
+                    entries = memory.load_for_turn(requirement, role="reviewer").entries
+                    if entries:
+                        seed += "\nHistorical review hints. Recheck each finding against current evidence:\n"
+                        seed += "\n".join(entry.content for entry in entries)
         messages: list[Message] = [
             Message(role="system", content=_REVIEWER_SYSTEM, message_id="reviewer-system", run_id=run_id),
             Message(role="user", content=seed, message_id="reviewer-seed", run_id=run_id),
@@ -408,7 +425,12 @@ class LocalReviewService:
 
         last_usage: Usage | None = None
         format_retried = False
+        run = self.store.get_run(run_id)
+        from review_agent.harness.orchestration import options
+
+        managed = bool(run and options(run).get("total_calls"))
         for _step in range(remaining):
+            invocation = {"invocation": ("reviewer", f"reviewer:{model_call_scope or subtask_id}:{_step}")} if managed else {}
             try:
                 turn = await self.model_complete(
                     [*messages, Message(role="system", run_id=run_id, content=(
@@ -416,7 +438,7 @@ class LocalReviewService:
                         "Use the supplied source/diff evidence. Return the findings JSON before the budget ends. "
                         "On the last response, report only supported findings; do not request more tools."))],
                     tools=registry.specs(),
-                    profile_id=self.profile_id,
+                    profile_id=self.profile_id, **invocation,
                 )
             except TimeoutError:
                 last_usage = self._account_turn(run_id, ModelTurnResult(), last_usage)
@@ -543,6 +565,12 @@ class LocalReviewService:
     def _remaining_steps(self, run_id: str) -> int:
         run = self.store.get_run(run_id)
         budget = dict(run.budget or {}) if run else {}
+        from review_agent.harness.orchestration import options
+
+        config = options(run) if run else {}
+        if config.get("total_calls"):
+            # Replaying earlier rounds does not consume additional slots.
+            return config["reviewer_steps"]
         parent_used = int(budget.get("step_count") or 0)
         reviewer_used = int(budget.get("reviewer_step_count") or 0)
         parent_max = int(budget.get("max_steps") or self.settings.review_agent_agent_max_steps)
@@ -567,11 +595,12 @@ class LocalReviewService:
         else:
             accumulated = merge_usage(last_usage.model_dump(mode="json"), incoming)
             last_usage = Usage.model_validate(accumulated)
-        self.store.update_run(
-            run_id,
-            usage=merge_usage(run.usage if run else None, incoming),
-            budget=budget,
-        )
+        from review_agent.harness.orchestration import options
+
+        if not (run and options(run).get("total_calls")):
+            self.store.update_run(
+                run_id, usage=merge_usage(run.usage if run else None, incoming), budget=budget,
+            )
         return last_usage
 
     async def _execute_reviewer_tool(self, registry: Any, tool_call: ToolCall) -> ToolResult:

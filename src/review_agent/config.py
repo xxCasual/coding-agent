@@ -89,6 +89,18 @@ class Settings(BaseSettings):
     review_agent_memory_compact_file_threshold: int = Field(
         default=10, alias="REVIEW_AGENT_MEMORY_COMPACT_FILE_THRESHOLD"
     )
+    review_agent_planner_mode: Literal["off", "on_demand", "auto", "always"] = Field(default="off", alias="REVIEW_AGENT_PLANNER_MODE")
+    review_agent_planner_max_steps: int = Field(default=4, ge=1, le=12, alias="REVIEW_AGENT_PLANNER_MAX_STEPS")
+    review_agent_parallel_explorers: int = Field(default=1, ge=1, le=4, alias="REVIEW_AGENT_PARALLEL_EXPLORERS")
+    review_agent_web_search_key: SecretStr | None = Field(default=None, alias="REVIEW_AGENT_WEB_SEARCH_API_KEY")
+    review_agent_web_search_packages: str = Field(default="", alias="REVIEW_AGENT_WEB_SEARCH_PACKAGES")
+    review_agent_web_search_max_calls: int = Field(default=3, ge=1, le=8, alias="REVIEW_AGENT_WEB_SEARCH_MAX_CALLS")
+    review_agent_web_search_enabled: bool = Field(default=False, alias="REVIEW_AGENT_WEB_SEARCH_ENABLED")
+    review_agent_memory_mode: Literal["legacy", "off", "readonly", "readwrite"] = Field(default="legacy", alias="REVIEW_AGENT_MEMORY_MODE")
+    review_agent_memory_reflection_enabled: bool = Field(default=False, alias="REVIEW_AGENT_MEMORY_REFLECTION_ENABLED")
+    review_agent_explorer_enabled: bool = Field(default=False, alias="REVIEW_AGENT_EXPLORER_ENABLED")
+    review_agent_explorer_max_steps: int = Field(default=4, ge=1, le=12, alias="REVIEW_AGENT_EXPLORER_MAX_STEPS")
+    review_agent_total_model_calls: int | None = Field(default=None, ge=1, alias="REVIEW_AGENT_TOTAL_MODEL_CALLS")
     review_agent_agent_max_steps: int = Field(default=24, alias="REVIEW_AGENT_AGENT_MAX_STEPS")
     review_agent_reviewer_max_steps: int = Field(
         default=6, alias="REVIEW_AGENT_REVIEWER_MAX_STEPS"

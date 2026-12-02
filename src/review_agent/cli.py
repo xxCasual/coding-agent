@@ -13,7 +13,7 @@ from review_agent.clients.task_api import (
     unregistered_hint,
 )
 from review_agent.config import get_settings
-from review_agent.harness.memory import AgentMemory, MemoryStore
+from review_agent.harness.memory import AgentMemory
 from review_agent.services.review_service import ReviewService
 
 LIVE_EVENT_TYPES = {
@@ -99,6 +99,9 @@ def _build_parser() -> argparse.ArgumentParser:
     agent.add_argument("--review-target", choices=("workspace_changes", "run_changes", "paths"))
     agent.add_argument("--review-path", action="append", default=[])
     agent.add_argument("--review-focus", default="")
+    agent.add_argument("--explorer", action=argparse.BooleanOptionalAction, default=None)
+    agent.add_argument("--planner", choices=("off", "on_demand", "auto", "always"))
+    agent.add_argument("--memory-mode", choices=("off", "readonly", "readwrite"))
 
     eval_parser = subparsers.add_parser("eval", help="run coding eval tasks via TaskService")
     eval_parser.add_argument("--manifest", required=True, help="path to an eval task manifest")
@@ -116,7 +119,8 @@ def _build_parser() -> argparse.ArgumentParser:
     matrix = subparsers.add_parser("eval-matrix", help="run a frozen, budgeted real-model comparison")
     matrix.add_argument("--manifest", type=Path, required=True)
     matrix.add_argument("--out", type=Path, required=True)
-    matrix.add_argument("--design", choices=("harness", "context"), default="harness")
+    matrix.add_argument("--design", choices=("harness", "context", "explorer", "memory"), default="harness")
+    matrix.add_argument("--task", action="append", default=[], help="limit to task ID; may be repeated")
     matrix.add_argument("--profile-id", default="deepseek")
 
     trace_parser = subparsers.add_parser("trace", help="summarize or export a recorded coding run")
@@ -204,6 +208,9 @@ def _agent_command(args: argparse.Namespace, *, api_client: TaskApiClient | None
                            "paths": args.review_path, "focus": args.review_focus}
                           if args.review_target or args.review_path or args.review_focus else None),
             memory_cwd=local_path or Path.cwd(),
+            feature_options={key: value for key, value in {
+                "explorer": args.explorer, "planner": args.planner, "memory_mode": args.memory_mode,
+            }.items() if value is not None},
         )
     finally:
         if owns_client:
@@ -220,9 +227,11 @@ def _agent_shell(
     memory_cwd: Path,
     task_mode: str = "develop",
     review_target: dict[str, Any] | None = None,
+    feature_options: dict[str, Any] | None = None,
 ) -> int:
     session_id = session["session_id"]
     active_run_id = session.get("active_run_id")
+    last_run_id = active_run_id
     seen_events: set[tuple[str, int]] = set()
     console.print(f"review-agent coding shell: {workspace.get('display_name') or workspace.get('workspace_id')}")
     console.print(f"session {session_id}  api workspace {workspace.get('workspace_id')}  mode={task_mode}")
@@ -230,7 +239,7 @@ def _agent_shell(
         "Use /help, /status, /runs, /artifacts, /cancel, /approve allow|deny, "
         "/resume continue|accept_and_continue|end_task, /review <url>, /exit."
     )
-    console.print("Local memory CLI still uses .memory under the given path; it is not the TaskService store.")
+    console.print(f"Standalone memory files: {memory_cwd / get_settings().review_agent_memory_dir}")
     while True:
         try:
             message = input("review-agent> ").strip()
@@ -250,7 +259,7 @@ def _agent_shell(
             console.print(
                 "/mode develop|review|plan | /status | /runs | /artifacts [id] | /cancel | "
                 "/approve allow|deny | /resume continue|accept_and_continue|end_task | "
-                "/review <url> | /memory list|show|compact | /exit"
+                "/review <url> | /memory list|show|confirm|reject|archive · /subtasks | /exit"
             )
             continue
         if message == "/mode" or message.startswith("/mode "):
@@ -297,8 +306,30 @@ def _agent_shell(
             pr_url = message.removeprefix("/review ").strip()
             console.print(ReviewService().review_pr(pr_url).final_report)
             continue
+        if message == "/subtasks":
+            if active_run_id or last_run_id:
+                try:
+                    _print_json(console, client.list_subtasks(active_run_id or last_run_id))
+                except TaskApiError as exc:
+                    console.print(_format_api_error(exc))
+            continue
         if message.startswith("/memory"):
-            _memory_shell(console, memory_cwd, message)
+            parts = message.split()
+            if len(parts) in (2, 3):
+                command = parts[1]
+                memory_id = parts[2] if len(parts) == 3 else None
+                if (command == "list" and memory_id is None) or (
+                    command in {"show", "confirm", "reject", "archive"} and memory_id
+                ):
+                    try:
+                        _print_json(console, client.workspace_memory(
+                            workspace["workspace_id"], memory_id=memory_id,
+                            action=command if command in {"confirm", "reject", "archive"} else None,
+                        ))
+                    except TaskApiError as exc:
+                        console.print(_format_api_error(exc))
+                    continue
+            console.print("Usage: /memory list | show <id> | confirm <id> | reject <id> | archive <id>")
             continue
         try:
             run_id, created = _submit_requirement(
@@ -309,11 +340,12 @@ def _agent_shell(
                 reviewer=reviewer,
                 task_mode=task_mode,
                 review_target=review_target if task_mode == "review" else None,
+                feature_options=feature_options,
             )
         except TaskApiError as exc:
             console.print(_format_api_error(exc))
             continue
-        active_run_id = run_id
+        active_run_id = last_run_id = run_id
         console.print(f"{'created' if created else 'appended'} run {run_id}")
         try:
             _consume_events(client, console, run_id, seen_events)
@@ -338,6 +370,7 @@ def _submit_requirement(
     reviewer: str,
     task_mode: str = "develop",
     review_target: dict[str, Any] | None = None,
+    feature_options: dict[str, Any] | None = None,
 ) -> tuple[str, bool]:
     if active_run_id:
         current = client.get_run(active_run_id)
@@ -354,6 +387,7 @@ def _submit_requirement(
         reviewer=reviewer,
         task_mode=task_mode,
         review_target=review_target,
+        **(feature_options or {}),
     )
     return str(created["run_id"]), True
 
@@ -370,7 +404,10 @@ def _consume_events(
         if event_type in LIVE_EVENT_TYPES or event_type.startswith("run."):
             console.print(f"[{event_type}] {event.get('message') or ''}")
             data = event.get("payload") or {}
-            if event_type.startswith("delegate."):
+            if event_type.startswith("delegate.") and data.get("role") in {"explorer", "planner"}:
+                revision = data.get("workspace_revision") or data.get("based_on_revision")
+                console.print(f"  {data['role']} · {data.get('status')} · revision={revision}")
+            elif event_type.startswith("delegate."):
                 target = data.get("target") or {}
                 console.print(f"  target={target.get('kind', 'unknown')} paths={target.get('paths', [])} "
                               f"focus={target.get('focus', '')} revision={target.get('workspace_revision') or data.get('workspace_revision') or 'unknown'}")
@@ -546,22 +583,10 @@ def _print_artifacts(client: TaskApiClient, console: Any, run_id: str | None, ar
         console.print(f"{item.get('artifact_id')} [{item.get('kind')}] {item.get('summary')} ({item.get('size_bytes')} bytes)")
 
 
-def _memory_shell(console: Any, cwd: Path, message: str) -> None:
-    memory = AgentMemory(cwd)
-    memory.store.ensure_initialized()
-    if message == "/memory list":
-        _print_memory_list(console, memory.store)
-        return
-    if message.startswith("/memory show "):
-        memory_id = message.removeprefix("/memory show ").strip()
-        entry = memory.store.get_entry(memory_id)
-        console.print(f"# {entry.name}\n\n{entry.content}" if entry else f"Memory not found: {memory_id}")
-        return
-    if message == "/memory compact":
-        changed = memory.compact_if_needed()
-        console.print("Memory compacted." if changed else "No memory compaction needed.")
-        return
-    console.print("Usage: /memory list | /memory show <id> | /memory compact")
+def _print_json(console: Any, value: Any) -> None:
+    import json
+
+    console.print(json.dumps(value, ensure_ascii=False, indent=2), markup=False)
 
 
 def _format_usage(usage: dict[str, Any] | None) -> str:
@@ -700,7 +725,7 @@ def _matrix_command(args: argparse.Namespace) -> int:
 
     try:
         summary = run_matrix(args.manifest, args.out, design=args.design, settings=get_settings(),
-                             profile_id=args.profile_id)
+                             profile_id=args.profile_id, task_ids=tuple(args.task))
     except (OSError, ValueError, KeyError, SubprocessError) as exc:
         _console().print(f"eval-matrix: {exc}")
         return 2
@@ -735,15 +760,6 @@ def _trace_command(args: argparse.Namespace) -> int:
 def _review_command(args: argparse.Namespace) -> int:
     _console().print(ReviewService().review_pr(args.pr_url).final_report)
     return 0
-
-
-def _print_memory_list(console: Any, store: MemoryStore) -> None:
-    entries = store.list_entries()
-    if not entries:
-        console.print("No memories recorded.")
-        return
-    for entry in entries:
-        console.print(f"{entry.id} [{entry.type.value}] {entry.name} -> {entry.path}")
 
 
 if __name__ == "__main__":

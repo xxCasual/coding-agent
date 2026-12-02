@@ -88,9 +88,15 @@ class TaskApiClient:
         task_mode: str = "develop",
         review_target: dict[str, Any] | None = None,
         profile_id: str = "deepseek",
+        explorer: bool | None = None,
+        planner: str | None = None,
+        memory_mode: str | None = None,
     ) -> dict[str, Any]:
         body: dict[str, Any] = {"requirement": requirement, "reviewer": reviewer, "profile_id": profile_id}
         body["task_mode"] = task_mode
+        body.update({key: value for key, value in {
+            "explorer": explorer, "planner": planner, "memory_mode": memory_mode,
+        }.items() if value is not None})
         if review_target is not None:
             body["review_target"] = review_target
         if message_id:
@@ -101,6 +107,18 @@ class TaskApiClient:
             json=body,
             headers={"Idempotency-Key": idempotency_key},
         )
+
+    def list_subtasks(self, run_id: str) -> list[dict]:
+        return self._get_json(f"/api/runs/{quote(run_id, safe='')}/subtasks")
+
+    def workspace_memory(self, workspace_id: str, *, memory_id: str | None = None,
+                         action: str | None = None) -> list[dict] | dict:
+        path = f"/api/workspaces/{quote(workspace_id, safe='')}/memories"
+        if memory_id:
+            path += f"/{quote(memory_id, safe='')}"
+        if action:
+            return self._request_json("PATCH", path, params={"action": action})
+        return self._get_json(path)
 
     def get_run(self, run_id: str) -> dict[str, Any]:
         return self._get_json(f"/api/runs/{quote(run_id, safe='')}")

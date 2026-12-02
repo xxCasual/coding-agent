@@ -11,7 +11,7 @@ from review_agent.config import Settings, get_settings
 from review_agent.harness.acceptance import AcceptanceGate
 from review_agent.harness.approval import ApprovalPolicy
 from review_agent.harness.coding_graph import CodingDeps, run_coding_graph
-from review_agent.harness.model_client import ModelClient
+from review_agent.harness.model_client import ModelClient, OpenAICompatibleModelClient
 from review_agent.services.graph_checkpointer import open_coding_checkpointer
 from review_agent.harness.context import ContextAssembler, FragmentCache
 from review_agent.harness.memory import AgentMemory
@@ -20,6 +20,7 @@ from review_agent.harness.task_store import AcceptanceSpec, InMemoryTaskStore, T
 from review_agent.harness.tools import ExecutionContext, ToolRegistry, build_default_tool_registry, build_reviewer_tool_registry
 from review_agent.harness.review_target import ReviewTarget
 from review_agent.harness.models import TaskMode
+from review_agent.harness.orchestration import accounted_turn, freeze_options, options
 from review_agent.harness.workspace_revision import compute_workspace_revision
 from review_agent.harness.skills import SkillLoader, parse_extra_roots
 from review_agent.harness.mcp import McpSessionManager
@@ -153,6 +154,9 @@ class AgentRuntime:
         reviewer: str = "default",
         task_mode: TaskMode = "develop",
         review_target: ReviewTarget | None = None,
+        explorer: bool | None = None,
+        planner: str | None = None,
+        memory_mode: str | None = None,
     ) -> str:
         run = self.task_store.create_run(
             session_id,
@@ -164,6 +168,8 @@ class AgentRuntime:
             reviewer=reviewer,
             task_mode=task_mode,
             review_target=review_target,
+            orchestration=freeze_options(self.settings, task_mode=task_mode, explorer=explorer,
+                                         planner=planner, memory_mode=memory_mode),
         )
         user = Message(
             role="user",
@@ -326,11 +332,14 @@ class AgentRuntime:
             self.execution_context.run_id = run_id
 
         async def complete_with_cancel(messages, tools, profile_id):
+            request_options = {}
+            if options(run).get("total_calls") and isinstance(self.model_client, OpenAICompatibleModelClient):
+                request_options["single_request"] = True
             task = asyncio.create_task(
                 self.model_client.complete(
                     messages,
                     tools=tools,
-                    profile_id=profile_id or run.profile_id,
+                    profile_id=profile_id or run.profile_id, **request_options,
                 )
             )
             while not task.done():
@@ -347,7 +356,7 @@ class AgentRuntime:
                     break
             return await task
 
-        async def model_complete(messages, tools=None, profile_id=None):
+        async def traced_model_complete(messages, tools=None, profile_id=None):
             selected_profile = profile_id or run.profile_id
             with span("model", profile_id=selected_profile) as observation:
                 turn = await complete_with_cancel(messages, tools, selected_profile)
@@ -370,6 +379,15 @@ class AgentRuntime:
                             or ("model_timeout" if timeout else "model_error"),
                         )
                 return turn
+
+        async def model_complete(messages, tools=None, profile_id=None, *, invocation=None):
+            if invocation and options(run).get("total_calls"):
+                role, invocation_id = invocation
+                return await accounted_turn(
+                    self.task_store, run_id, invocation_id, role, profile_id or run.profile_id,
+                    lambda: traced_model_complete(messages, tools, profile_id),
+                )
+            return await traced_model_complete(messages, tools, profile_id)
 
         from review_agent.harness.tools import attach_review_tools
         from review_agent.harness.reviewer import reviewer_is_off
@@ -408,6 +426,26 @@ class AgentRuntime:
                 "status": "not_applicable", "workspace_revision": revision,
                 "command": None, "exit_code": None, "evidence_refs": [],
             })
+
+        memory_mode = options(run).get("memory_mode", "legacy")
+        for name in ("search_memory", "get_memory", "propose_memory"):
+            tool_registry.unregister(name)
+        if memory_mode != "legacy":
+            from review_agent.harness.memory.engineering import EngineeringMemory
+
+            memory = EngineeringMemory(self.task_store, run, self.workspace_id, active_root,
+                                       memory_mode, self.execution_context)
+            if run.task_mode == "develop":
+                memory.attach(tool_registry, "coder")
+
+        tool_registry.unregister("delegate_explore")
+        tool_registry.unregister("delegate_plan")
+        specialists = None
+        if options(run).get("explorer") or options(run).get("planner", "off") != "off":
+            from review_agent.harness.specialists import attach_specialists
+
+            specialists = attach_specialists(tool_registry, run, self.task_store, active_root, self.settings,
+                               model_complete, emit_review, self.execution_context, self.executor, memory)
 
         mcp_manager = (
             McpSessionManager.from_settings(
@@ -454,6 +492,7 @@ class AgentRuntime:
                     run_workspace=prepared,
                     skill_loader=skill_loader,
                     mcp_manager=mcp_manager,
+                    specialists=specialists,
                 )
                 return await run_coding_graph(
                     deps,
@@ -485,6 +524,7 @@ class AgentRuntime:
                     run_workspace=prepared,
                     skill_loader=skill_loader,
                     mcp_manager=mcp_manager,
+                    specialists=specialists,
                 )
                 return await run_coding_graph(
                     deps,

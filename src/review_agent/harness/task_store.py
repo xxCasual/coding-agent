@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import threading
 import uuid
+from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Protocol
@@ -65,6 +67,7 @@ class RunRecord:
     review: dict[str, Any] | None = None
     task_mode: TaskMode = "develop"
     review_target: ReviewTarget | None = None
+    orchestration: dict[str, Any] | None = None
 
 
 @dataclass
@@ -137,6 +140,7 @@ class TaskStore(Protocol):
         reviewer: str = "default",
         task_mode: TaskMode = "develop",
         review_target: ReviewTarget | None = None,
+        orchestration: dict[str, Any] | None = None,
     ) -> RunRecord:
         ...
 
@@ -167,7 +171,26 @@ class TaskStore(Protocol):
         review: dict[str, Any] | None = None,
         clear_owner: bool = False,
         workspace_snapshot: dict[str, Any] | None = None,
+        reflection_intent: dict[str, Any] | None = None,
     ) -> RunRecord:
+        ...
+
+    def pending_reflections(self) -> list[str]:
+        ...
+
+    def finish_reflection(self, run_id: str, records: list[dict]) -> None:
+        ...
+
+    def list_memories(self, workspace_id: str, session_id: str | None = None) -> list[dict]:
+        ...
+
+    def save_memory(self, record: dict) -> dict:
+        ...
+
+    def set_memory_status(self, workspace_id: str, memory_id: str, action: str) -> dict | None:
+        ...
+
+    def mutate_orchestration(self, run_id: str, mutate: Callable[[RunRecord], Any]) -> Any:
         ...
 
     def list_dispatch_pending(self) -> list[RunRecord]:
@@ -259,6 +282,7 @@ class TaskStore(Protocol):
         reviewer: str = "default",
         task_mode: TaskMode = "develop",
         review_target: ReviewTarget | None = None,
+        orchestration: dict[str, Any] | None = None,
     ) -> RunRecord:
         ...
 
@@ -296,6 +320,7 @@ class InMemoryTaskStore:
         self._messages: list[Message] = []
         self._pending: dict[str, list[Message]] = {}
         self._events: dict[str, list[AgentEvent]] = {}
+        self._memories: dict[tuple[str, str], dict] = {}
         self._event_seq: dict[str, int] = {}
         self._tool_executions: dict[str, ToolExecutionRecord] = {}
         self._idempotency: dict[tuple[str, str], str] = {}
@@ -327,6 +352,7 @@ class InMemoryTaskStore:
         reviewer: str = "default",
         task_mode: TaskMode = "develop",
         review_target: ReviewTarget | None = None,
+        orchestration: dict[str, Any] | None = None,
     ) -> RunRecord:
         from review_agent.harness.review_state import initial_review_state
 
@@ -339,7 +365,7 @@ class InMemoryTaskStore:
                 existing_id = self._idempotency.get((session_id, idempotency_key))
                 if existing_id:
                     existing = self._runs[existing_id]
-                    if not same_run_request(existing, requirement, profile_id, acceptance, reviewer, task_mode, review_target):
+                    if not same_run_request(existing, requirement, profile_id, acceptance, reviewer, task_mode, review_target, orchestration):
                         raise ValueError("idempotency key conflict")
                     return existing
             if self.active_run(session_id) is not None:
@@ -358,6 +384,7 @@ class InMemoryTaskStore:
                 review=initial_review_state("off" if task_mode == "plan" else reviewer),
                 task_mode=task_mode,
                 review_target=review_target,
+                orchestration=deepcopy(orchestration),
             )
             return self._finish_create_run(record, idempotency_key)
 
@@ -385,6 +412,7 @@ class InMemoryTaskStore:
         reviewer: str = "default",
         task_mode: TaskMode = "develop",
         review_target: ReviewTarget | None = None,
+        orchestration: dict[str, Any] | None = None,
     ) -> RunRecord:
         from review_agent.harness.review_state import initial_review_state
 
@@ -396,7 +424,7 @@ class InMemoryTaskStore:
             existing_id = self._idempotency.get((session_id, idempotency_key))
             if existing_id:
                 existing = self._runs[existing_id]
-                if not same_run_request(existing, requirement, profile_id, acceptance, reviewer, task_mode, review_target):
+                if not same_run_request(existing, requirement, profile_id, acceptance, reviewer, task_mode, review_target, orchestration):
                     raise ValueError("idempotency key conflict")
                 return existing
             if self.active_run(session_id) is not None:
@@ -415,6 +443,7 @@ class InMemoryTaskStore:
                 review=initial_review_state("off" if task_mode == "plan" else reviewer),
                 task_mode=task_mode,
                 review_target=review_target,
+                orchestration=deepcopy(orchestration),
             )
             self._finish_create_run(record, idempotency_key)
             mid = message_id or str(uuid.uuid4())
@@ -490,11 +519,16 @@ class InMemoryTaskStore:
         review: dict[str, Any] | None = None,
         clear_owner: bool = False,
         workspace_snapshot: dict[str, Any] | None = None,
+        reflection_intent: dict[str, Any] | None = None,
     ) -> RunRecord:
         with self._lock:
             run = self._runs[run_id]
             if workspace_snapshot is not None:
                 run.workspace_snapshot = dict(workspace_snapshot)
+            if reflection_intent is not None:
+                from review_agent.harness.memory.reflection import terminal_journal
+
+                run.orchestration = terminal_journal(run.orchestration, status, reflection_intent)
             if status is not None:
                 run.status = status
             if cancel_requested is not None:
@@ -525,6 +559,49 @@ class InMemoryTaskStore:
                 run.heartbeat_at = None
             run.updated_at = _now()
             return run
+
+    def pending_reflections(self) -> list[str]:
+        with self._lock:
+            return [run.run_id for run in self._runs.values()
+                    if (run.orchestration or {}).get("reflection", {}).get("status") in {"pending", "extracted"}]
+
+    def finish_reflection(self, run_id: str, records: list[dict]) -> None:
+        with self._lock:
+            run = self._runs[run_id]
+            intent = (run.orchestration or {}).get("reflection", {})
+            if intent.get("status") != "extracted":
+                return
+            for record in records:
+                self.save_memory(record)
+            intent.update(status="completed", memory_ids=[item["memory_id"] for item in records])
+
+    def list_memories(self, workspace_id: str, session_id: str | None = None) -> list[dict]:
+        with self._lock:
+            return [deepcopy(record) for (workspace, _), record in self._memories.items()
+                    if workspace == workspace_id and record.get("session_id") in (None, session_id)]
+
+    def save_memory(self, record: dict) -> dict:
+        key = record["workspace_id"], record["memory_id"]
+        with self._lock:
+            return deepcopy(self._memories.setdefault(key, deepcopy(record)))
+
+    def set_memory_status(self, workspace_id: str, memory_id: str, action: str) -> dict | None:
+        from review_agent.harness.memory.engineering import apply_memory_action
+
+        with self._lock:
+            key = workspace_id, memory_id
+            record = self._memories.get(key)
+            if record is None or record.get("session_id") is not None:
+                return None
+            self._memories[key] = apply_memory_action(record, action)
+            return deepcopy(self._memories[key])
+
+    def mutate_orchestration(self, run_id: str, mutate: Callable[[RunRecord], Any]) -> Any:
+        with self._lock:
+            run = deepcopy(self._runs[run_id])
+            result = mutate(run)
+            self._runs[run_id] = run
+            return deepcopy(result)
 
     def list_dispatch_pending(self) -> list[RunRecord]:
         with self._lock:
@@ -817,8 +894,10 @@ def same_run_request(
     reviewer: str,
     task_mode: TaskMode,
     review_target: ReviewTarget | None,
+    orchestration: dict[str, Any] | None = None,
 ) -> bool:
     return (run.requirement == requirement and run.profile_id == profile_id
             and run.acceptance == acceptance
             and (run.review or {}).get("mode", "default") == ("off" if task_mode == "plan" else reviewer)
-            and run.task_mode == task_mode and run.review_target == review_target)
+            and run.task_mode == task_mode and run.review_target == review_target
+            and (run.orchestration or {}).get("request", {}) == (orchestration or {}).get("request", {}))

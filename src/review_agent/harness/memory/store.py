@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import fcntl
+import os
 import re
+import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,10 +28,28 @@ class MemoryStore:
         self.index_path = self.memory_dir / INDEX_FILENAME
         self.lock_path = self.memory_dir / LOCK_FILENAME
 
-    def ensure_initialized(self) -> None:
+    @contextmanager
+    def locked(self, *, blocking: bool = True):
         self.memory_dir.mkdir(parents=True, exist_ok=True)
-        if not self.index_path.exists():
-            self.index_path.write_text(_render_index([]), encoding="utf-8")
+        if self.lock_path.is_symlink():
+            raise ValueError("Memory lock must be a regular file.")
+        with self.lock_path.open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                yield False
+                return
+            try:
+                yield True
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+
+    def ensure_initialized(self) -> None:
+        if self.index_path.exists():
+            return
+        with self.locked():
+            if not self.index_path.exists():
+                self._rebuild_locked()
 
     def index_markdown(self) -> str:
         self.ensure_initialized()
@@ -49,12 +71,7 @@ class MemoryStore:
 
     def list_entries(self) -> list[MemoryEntry]:
         self.ensure_initialized()
-        entries: list[MemoryEntry] = []
-        for path in sorted(self.memory_dir.glob("*.md")):
-            if path.name == INDEX_FILENAME:
-                continue
-            entries.append(_parse_entry(path, self.memory_dir))
-        return sorted(entries, key=lambda entry: entry.updated_at, reverse=True)
+        return self._list_locked()
 
     def get_entry(self, memory_id: str) -> MemoryEntry | None:
         for entry in self.list_entries():
@@ -62,31 +79,45 @@ class MemoryStore:
                 return entry
         return None
 
+    def entry_files(self) -> list[Path]:
+        return [path for path in sorted(self.memory_dir.glob("*.md"))
+                if path.name != INDEX_FILENAME and path.is_file() and not path.is_symlink()]
+
     def write_entry(self, entry: MemoryEntry) -> Path:
-        self.ensure_initialized()
+        with self.locked():
+            path = self._write_locked(entry)
+            self._rebuild_locked()
+            return path
+
+    def _write_locked(self, entry: MemoryEntry) -> Path:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", entry.id):
+            raise ValueError("Invalid memory entry ID.")
         now = _now()
-        if not entry.created_at:
-            entry.created_at = now
+        entry.created_at = entry.created_at or now
         entry.updated_at = now
-        existing_path = self._path_for_existing_entry(entry.id)
-        path = existing_path or self.memory_dir / f"{entry.id}-{_slugify(entry.name)}.md"
+        path = self._path_for_existing_entry(entry.id) or self.memory_dir / f"{entry.id}-{_slugify(entry.name)}.md"
         entry.path = _display_path(path, self.workspace_root)
-        path.write_text(_render_entry(entry), encoding="utf-8")
-        self.rebuild_index()
+        _atomic_write(path, _render_entry(entry))
         return path
 
     def write_if_new(self, entry: MemoryEntry) -> MemoryEntry | None:
-        if self.find_duplicate(entry) is not None:
-            return None
-        self.write_entry(entry)
-        return entry
+        with self.locked():
+            if any(_fingerprint(existing) == _fingerprint(entry)
+                   for existing in self._list_locked()):
+                return None
+            self._write_locked(entry)
+            self._rebuild_locked()
+            return entry
 
     def delete_entry(self, entry: MemoryEntry) -> None:
-        if not entry.path:
-            return
-        path = self.workspace_root / entry.path
-        if path.exists() and self._is_inside_workspace(path):
-            path.unlink()
+        with self.locked():
+            self._delete_locked(entry)
+            self._rebuild_locked()
+
+    def _delete_locked(self, entry: MemoryEntry) -> None:
+        path = self._path_for_existing_entry(entry.id)
+        if path is not None:
+            path.unlink(missing_ok=True)
 
     def find_duplicate(self, candidate: MemoryEntry) -> MemoryEntry | None:
         candidate_fingerprint = _fingerprint(candidate)
@@ -96,16 +127,23 @@ class MemoryStore:
         return None
 
     def rebuild_index(self) -> None:
-        self.ensure_initialized()
-        self.index_path.write_text(_render_index(self.list_entries()), encoding="utf-8")
+        with self.locked():
+            self._rebuild_locked()
+
+    def _list_locked(self) -> list[MemoryEntry]:
+        return sorted((_parse_entry(path, self.memory_dir) for path in self.entry_files()),
+                      key=lambda entry: entry.updated_at, reverse=True)
+
+    def _rebuild_locked(self) -> None:
+        _atomic_write(self.index_path, _render_index(self._list_locked()))
 
     def count_memory_files(self) -> int:
-        self.ensure_initialized()
-        return sum(1 for path in self.memory_dir.glob("*.md") if path.name != INDEX_FILENAME)
+        return len(self.entry_files())
 
     def _path_for_existing_entry(self, memory_id: str) -> Path | None:
-        for path in self.memory_dir.glob(f"{memory_id}-*.md"):
-            return path
+        for path in self.entry_files():
+            if _parse_entry(path, self.memory_dir).id == memory_id:
+                return path
         return None
 
     def _resolve_memory_dir(self, memory_dir: str | Path) -> Path:
@@ -119,8 +157,17 @@ class MemoryStore:
         # Absolute memory_root is allowed for injected trusted directories.
         return candidate.resolve(strict=False)
 
-    def _is_inside_workspace(self, path: Path) -> bool:
-        return _is_relative_to(path.resolve(strict=False), self.workspace_root)
+
+
+def _atomic_write(path: Path, content: str) -> None:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
+        temp_path = Path(tmp.name)
+        try:
+            tmp.write(content)
+            tmp.close()
+            os.replace(temp_path, path)
+        finally:
+            temp_path.unlink(missing_ok=True)
 
 
 def _parse_entry(path: Path, memory_dir: Path) -> MemoryEntry:

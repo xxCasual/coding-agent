@@ -1,9 +1,13 @@
+from uuid import uuid4
 import logging
 from collections.abc import Callable
 
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
 
+from review_agent.harness.memory.engineering import (
+    MemoryAction, MemoryDraft, import_legacy, make_record, memory_view, ranked, related_hashes,
+)
 from review_agent.api.schemas import (
     ApprovalDecisionRequest,
     ArtifactOut,
@@ -160,6 +164,54 @@ def create_router(
             answer = "Chat memory is not configured for this app instance."
         return ChatResponse(answer=answer, review_id=review.review_id, thread_id=review.thread_id)
 
+    def memory_workspace(workspace_id: str):
+        svc = _require_task_service(task_service)
+        workspace = svc.workspace_manager.get_registered(workspace_id)
+        if workspace is None:
+            raise HTTPException(404, "Workspace is not registered.")
+        return svc, workspace
+
+    @router.get("/workspaces/{workspace_id}/memories")
+    def list_memories(workspace_id: str, q: str = "", status: str | None = None,
+                      offset: int = Query(default=0, ge=0), limit: int = Query(default=50, ge=1, le=100)):
+        svc, workspace = memory_workspace(workspace_id)
+        records = [item for item in svc.store.list_memories(workspace_id) if status in (None, item["status"])]
+        return [memory_view(workspace.path, item) for item in ranked(records, q)[offset:offset + limit]]
+
+    @router.post("/workspaces/{workspace_id}/memories")
+    def add_memory(workspace_id: str, request: MemoryDraft):
+        svc, workspace = memory_workspace(workspace_id)
+        try:
+            hashes = related_hashes(workspace.path, request.related_paths)
+        except (OSError, ValueError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return svc.store.save_memory(make_record(
+            workspace_id, request.model_dump(mode="json"), source_id=str(uuid4()),
+            source="user", trust="user_confirmed", file_hashes=hashes,
+        ))
+
+    @router.post("/workspaces/{workspace_id}/memories/import")
+    def import_memory(workspace_id: str, preview: bool = True):
+        svc, workspace = memory_workspace(workspace_id)
+        return import_legacy(svc.store, workspace_id, workspace.path,
+                             svc.workspace_manager.memory_root_for(workspace_id), preview=preview)
+
+    @router.get("/workspaces/{workspace_id}/memories/{memory_id}")
+    def get_memory(workspace_id: str, memory_id: str):
+        svc, workspace = memory_workspace(workspace_id)
+        for item in svc.store.list_memories(workspace_id):
+            if item["memory_id"] == memory_id:
+                return memory_view(workspace.path, item)
+        raise HTTPException(404, "Memory not found.")
+
+    @router.patch("/workspaces/{workspace_id}/memories/{memory_id}")
+    def update_memory(workspace_id: str, memory_id: str, action: MemoryAction):
+        svc, _ = memory_workspace(workspace_id)
+        record = svc.store.set_memory_status(workspace_id, memory_id, action)
+        if record is None:
+            raise HTTPException(404, "Memory not found.")
+        return record
+
     @router.get("/workspaces", response_model=list[WorkspaceOut])
     def list_workspaces() -> list[WorkspaceOut]:
         svc = _require_task_service(task_service)
@@ -288,6 +340,7 @@ def create_router(
                 reviewer=request.reviewer,
                 task_mode=request.task_mode,
                 review_target=request.review_target,
+                explorer=request.explorer, planner=request.planner, memory_mode=request.memory_mode,
             )
         except TaskServiceError as exc:
             raise _task_http(exc) from exc
@@ -300,6 +353,16 @@ def create_router(
             return _run_out(svc.get_run(run_id))
         except TaskServiceError as exc:
             raise _task_http(exc) from exc
+
+    @router.get("/runs/{run_id}/subtasks")
+    def list_subtasks(run_id: str) -> list[dict]:
+        from review_agent.harness.specialists import public_subtasks
+
+        svc = _require_task_service(task_service)
+        run = svc.store.get_run(run_id)
+        if run is None:
+            raise HTTPException(404, "Run not found.")
+        return public_subtasks(run)
 
     @router.get("/runs/{run_id}/events")
     def stream_events(

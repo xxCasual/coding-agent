@@ -1,12 +1,13 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import * as api from "../api";
-import type { ChatMessage, RunRecord, RunSummary, SessionSummary, TaskMode, ReviewTarget } from "../types";
+import type { ChatMessage, RunRecord, RunSummary, SessionSummary, TaskMode, ReviewTarget, RunFeatures } from "../types";
 import { errorText, type Submission } from "./sessionHelpers";
 
 type SendArgs = {
   draft: string;
   taskMode: TaskMode;
   reviewTarget?: ReviewTarget;
+  features?: RunFeatures;
   workspaceId: string;
   sessionId: string | null;
   activeId: string | null;
@@ -32,6 +33,7 @@ export async function sendRequirement({
   draft,
   taskMode,
   reviewTarget,
+  features,
   workspaceId,
   sessionId,
   activeId,
@@ -56,7 +58,7 @@ export async function sendRequirement({
   if (!content || !workspaceId || blocked || sending.current || controlling.current) return;
   sending.current = true; setBusy(true); setError(""); setNotice("");
   const version = selection.current;
-  const optionsKey = JSON.stringify({ taskMode, reviewTarget });
+  const optionsKey = JSON.stringify({ taskMode, reviewTarget, features });
   let pending = submission.current;
   if (!pending || pending.content !== content || pending.sessionId !== sessionId || pending.optionsKey !== optionsKey) {
     pending = { content, optionsKey, sessionId, runId: activeId, key: api.makeUuid(), messageId: api.makeUuid() };
@@ -76,7 +78,7 @@ export async function sendRequirement({
       mergeMessages([{ ...stored, id: stored.message_id, delivery: "received" }]);
       setNotice("补充需求已接收，将在后续执行步骤中处理。");
     } else {
-      const created = await api.createRun(pending.sessionId, content, { idempotencyKey: pending.key, messageId: pending.messageId, reviewer: taskMode === "plan" ? "off" : "default", taskMode, reviewTarget });
+      const created = await api.createRun(pending.sessionId, content, { idempotencyKey: pending.key, messageId: pending.messageId, reviewer: taskMode === "plan" ? "off" : "default", taskMode, reviewTarget, features });
       if (version !== selection.current) return;
       runId = created.run_id;
       mergeMessages([{ id: pending.messageId, message_id: pending.messageId, session_id: pending.sessionId, run_id: runId, role: "user", content }]);

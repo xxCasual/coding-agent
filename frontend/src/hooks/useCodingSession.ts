@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../api";
-import type { ChatMessage, ConnectionStatus, RunEvent, RunRecord, RunSummary, SessionSummary, Workspace, TaskMode, ReviewTarget } from "../types";
+import type { ChatMessage, ConnectionStatus, RunEvent, RunRecord, RunSummary, SessionSummary, Workspace, TaskMode, ReviewTarget, RunFeatures } from "../types";
 import { isTerminalRunStatus } from "../utils";
 import { errorText, type Submission } from "./sessionHelpers";
 import { controlRun, sendRequirement } from "./useRunActions";
@@ -145,8 +145,8 @@ export function useCodingSession() {
     kind: targetKind, paths: reviewPaths.split("\n").map(path => path.trim()).filter(Boolean), focus: reviewFocus.trim(),
   }) : undefined;
   const invalidScope = Boolean(reviewTarget?.kind === "paths" && !reviewTarget.paths?.length);
-  const send = () => sendRequirement({
-    taskMode: mode, reviewTarget,
+  const send = (features?: RunFeatures) => sendRequirement({
+    taskMode: mode, reviewTarget, features,
     draft, workspaceId, sessionId, activeId, blocked: blocked || invalidScope, selection, sending, controlling, submission,
     mergeMessages, setBusy, setError, setNotice, setSessionId, setSessionReady, setSessions, setRuns,
     setActiveId, setSelectedId, setDraft,

@@ -1,3 +1,4 @@
+import type { RunFeatures, SpecialistReport, WorkspaceMemory } from "./types";
 import { eventDedupeKey, parseSseChunk } from "./sse";
 import type {
   Artifact,
@@ -68,7 +69,7 @@ export async function listSessionRuns(
 export async function createRun(
   sessionId: string,
   requirement: string,
-  options: { idempotencyKey: string; messageId?: string; reviewer?: "default" | "off"; taskMode?: TaskMode; reviewTarget?: ReviewTarget; signal?: AbortSignal },
+  options: { idempotencyKey: string; messageId?: string; reviewer?: "default" | "off"; taskMode?: TaskMode; reviewTarget?: ReviewTarget; features?: RunFeatures; signal?: AbortSignal },
 ): Promise<{ run_id: string; session_id: string; status: string }> {
   return readJson(
     await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/runs`, {
@@ -83,6 +84,9 @@ export async function createRun(
         review_target: options.reviewTarget,
         reviewer: options.reviewer ?? "default",
         message_id: options.messageId,
+        explorer: options.features?.explorer,
+        planner: options.features?.planner,
+        memory_mode: options.features?.memoryMode,
       }),
       signal: options.signal,
     }),
@@ -235,4 +239,17 @@ export function makeUuid(): string {
     return crypto.randomUUID();
   }
   return `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+
+export async function listSubtasks(runId: string, signal: AbortSignal): Promise<SpecialistReport[]> {
+  return readJson(await fetch(`/api/runs/${encodeURIComponent(runId)}/subtasks`, { signal }));
+}
+
+export async function listMemories(workspaceId: string, signal: AbortSignal): Promise<WorkspaceMemory[]> {
+  return readJson(await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/memories`, { signal }));
+}
+
+export async function changeMemory(workspaceId: string, id: string, action: "confirm" | "reject" | "archive"): Promise<WorkspaceMemory> {
+  return readJson(await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/memories/${encodeURIComponent(id)}?action=${action}`, { method: "PATCH" }));
 }

@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import os
-from pathlib import Path
-
 from review_agent.harness.memory.models import MemoryEntry
 from review_agent.harness.memory.store import MemoryStore
 
@@ -13,17 +10,14 @@ class MemoryOrganizer:
         self.file_threshold = file_threshold
 
     def compact_if_needed(self) -> bool:
-        self.store.ensure_initialized()
-        if self.store.count_memory_files() < self.file_threshold:
-            return False
-        with _FileLock(self.store.lock_path) as acquired:
-            if not acquired:
+        with self.store.locked(blocking=False) as acquired:
+            if not acquired or self.store.count_memory_files() < self.file_threshold:
                 return False
             return self._compact_duplicates()
 
     def _compact_duplicates(self) -> bool:
         groups: dict[tuple[str, str, str], list[MemoryEntry]] = {}
-        for entry in self.store.list_entries():
+        for entry in self.store._list_locked():
             key = (
                 entry.type.value,
                 _normalize(entry.name),
@@ -38,35 +32,12 @@ class MemoryOrganizer:
             keeper = entries[0]
             keeper.content = _merge_content(entries)
             keeper.tags = sorted({tag for entry in entries for tag in entry.tags})
-            self.store.write_entry(keeper)
+            self.store._write_locked(keeper)
             for duplicate in entries[1:]:
-                self.store.delete_entry(duplicate)
+                self.store._delete_locked(duplicate)
             changed = True
-        self.store.rebuild_index()
+        self.store._rebuild_locked()
         return changed
-
-
-class _FileLock:
-    def __init__(self, path: Path) -> None:
-        self.path = path
-        self.fd: int | None = None
-        self.acquired = False
-
-    def __enter__(self) -> bool:
-        try:
-            self.fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            return False
-        self.acquired = True
-        os.write(self.fd, b"locked\n")
-        return True
-
-    def __exit__(self, exc_type, exc, tb) -> None:
-        if self.fd is not None:
-            os.close(self.fd)
-            self.fd = None
-        if self.acquired and self.path.exists():
-            self.path.unlink()
 
 
 def _merge_content(entries: list[MemoryEntry]) -> str:

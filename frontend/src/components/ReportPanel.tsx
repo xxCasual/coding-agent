@@ -3,6 +3,7 @@ import { Copy } from "lucide-react";
 import { getArtifactText, isAbortError, listArtifacts } from "../api";
 import type { Artifact, RunEvent, RunRecord } from "../types";
 import { copyTextFallback, usageLabel, currentVerificationLabel, taskModeLabel } from "../utils";
+import { SpecialistPanel } from "./OrchestrationPanels";
 import { ReviewDetails } from "./ReviewDetails";
 
 export function ReportPanel({ run, events }: { run: RunRecord; events: RunEvent[] }) {
@@ -36,6 +37,7 @@ export function ReportPanel({ run, events }: { run: RunRecord; events: RunEvent[
     <div className="verification-summary"><strong>{currentVerificationLabel(run)}</strong><span>用量：{usageLabel(run.usage)}</span></div>
     {run.verification?.command && <pre className="verification-command">{run.verification.command}{"\n"}退出码：{run.verification.exit_code ?? "未知"}</pre>}
     <ReviewDetails run={run} events={events} />
+    <SpecialistPanel runId={run.run_id} revision={run.workspace_revision ?? undefined} status={run.status} change={events.length} />
     <div className="report-toolbar"><label className="sr-only" htmlFor="artifact">查看产物或轨迹</label><select id="artifact" value={selected} onChange={event => setSelected(event.target.value)}>
       <option value="">执行轨迹</option>{artifacts.map(item => <option value={item.artifact_id} key={item.artifact_id}>{item.kind} · {item.summary}</option>)}
     </select>{selected && <a className="artifact-download" href={`/api/runs/${encodeURIComponent(run.run_id)}/artifacts/${encodeURIComponent(selected)}`} download>下载</a>}<button className="secondary" disabled={!output || loading} onClick={async () => {

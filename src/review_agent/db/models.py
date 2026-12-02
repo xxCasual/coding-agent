@@ -72,6 +72,7 @@ class RunRow(Base):
     budget: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     usage: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     workspace_snapshot: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    orchestration: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     request_summary: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     owner_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -175,3 +176,12 @@ class ArtifactRow(Base):
     content_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     storage_path: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class WorkspaceMemoryRow(Base):
+    __tablename__ = "workspace_memories"
+
+    workspace_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    memory_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    session_id: Mapped[str | None] = mapped_column(String(64), ForeignKey("sessions.session_id"), index=True)
+    record: Mapped[dict] = mapped_column(JSONB, nullable=False)

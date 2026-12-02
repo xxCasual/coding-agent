@@ -33,6 +33,7 @@ from review_agent.harness.models import (
 from review_agent.harness.runtime import AgentRuntime, prepare_run_source
 from review_agent.harness.models import TaskMode
 from review_agent.harness.review_target import ReviewTarget
+from review_agent.harness.orchestration import freeze_options
 from review_agent.harness.task_store import (
     AcceptanceSpec,
     ArtifactRecord,
@@ -133,6 +134,9 @@ class TaskService:
         reviewer: str = "default",
         task_mode: TaskMode = "develop",
         review_target: ReviewTarget | None = None,
+        explorer: bool | None = None,
+        planner: str | None = None,
+        memory_mode: str | None = None,
     ) -> RunRecord:
         session = self.store.get_session(session_id)
         if session is None:
@@ -164,6 +168,8 @@ class TaskService:
                     reviewer=reviewer,
                     task_mode=task_mode,
                     review_target=review_target,
+                    orchestration=freeze_options(self.settings, task_mode=task_mode, explorer=explorer,
+                                                 planner=planner, memory_mode=memory_mode),
                 )
                 if run.run_id == candidate_id:
                     try:

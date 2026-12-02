@@ -33,3 +33,30 @@ def scan_dispatch_pending() -> int:
 def worker_startup_scan() -> int:
     """Also invoked when a worker process boots."""
     return scan_dispatch_pending()
+
+
+@celery_app.task(name="review_agent.reflect_run_memory", acks_late=True)
+def reflect_run_memory(run_id: str) -> str:
+    import asyncio
+
+    from review_agent.harness.memory.reflection import reflect_run
+    from review_agent.harness.model_client import OpenAICompatibleModelClient
+
+    service = _task_service()
+    model = OpenAICompatibleModelClient(settings=service.settings)
+    async def consume() -> str:
+        try:
+            return await reflect_run(service.store, run_id, model)
+        finally:
+            await model.aclose()
+
+    return asyncio.run(consume())
+
+
+@celery_app.task(name="review_agent.scan_reflections")
+def scan_reflections() -> int:
+    service = _task_service()
+    ids = service.store.pending_reflections()
+    for run_id in ids:
+        reflect_run_memory.delay(run_id)
+    return len(ids)

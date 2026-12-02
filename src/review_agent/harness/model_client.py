@@ -257,11 +257,12 @@ class OpenAICompatibleModelClient:
         *,
         profile_id: str | None = None,
         protocol_mode: str | None = None,
+        single_request: bool = False,
     ) -> AsyncIterator[ModelStreamEvent]:
         profile = self.resolve_profile(profile_id)
         mode = protocol_mode or profile.protocol_mode
         if mode == "legacy_json":
-            async for event in self._stream_legacy(messages, profile=profile):
+            async for event in self._stream_legacy(messages, profile=profile, single_request=single_request):
                 yield event
             return
         if mode != "native_tools":
@@ -271,7 +272,7 @@ class OpenAICompatibleModelClient:
                 error_code="unknown_protocol_mode",
             )
             return
-        async for event in self._stream_native(messages, tools, profile=profile):
+        async for event in self._stream_native(messages, tools, profile=profile, single_request=single_request):
             yield event
 
     async def complete(
@@ -281,6 +282,7 @@ class OpenAICompatibleModelClient:
         *,
         profile_id: str | None = None,
         protocol_mode: str | None = None,
+        single_request: bool = False,
     ) -> ModelTurnResult:
         content_parts: list[str] = []
         tool_calls: list[ToolCall] = []
@@ -293,6 +295,7 @@ class OpenAICompatibleModelClient:
             tools,
             profile_id=profile_id,
             protocol_mode=protocol_mode,
+            single_request=single_request,
         ):
             if event.type == "text_delta":
                 content_parts.append(event.text)
@@ -320,6 +323,7 @@ class OpenAICompatibleModelClient:
         tools: list[ToolSpec] | None,
         *,
         profile: ModelProfile,
+        single_request: bool = False,
     ) -> AsyncIterator[ModelStreamEvent]:
         try:
             openai_tools = tools_to_openai(tools)
@@ -342,7 +346,7 @@ class OpenAICompatibleModelClient:
         finish_reason: str | None = None
         raw_usage: Any = None
         try:
-            stream = self._provider_stream(profile,
+            stream = self._provider_stream(profile, single_request=single_request,
                 model=profile.model,
                 messages=openai_messages,
                 tools=openai_tools,
@@ -456,6 +460,7 @@ class OpenAICompatibleModelClient:
         messages: list[Message],
         *,
         profile: ModelProfile,
+        single_request: bool = False,
     ) -> AsyncIterator[ModelStreamEvent]:
         openai_messages = messages_to_openai(messages)
         api_key = self.settings.api_key_for_profile(profile)
@@ -472,7 +477,7 @@ class OpenAICompatibleModelClient:
         raw_usage: Any = None
         finish_reason: str | None = None
         try:
-            stream = self._provider_stream(profile,
+            stream = self._provider_stream(profile, single_request=single_request,
                 model=profile.model,
                 messages=openai_messages,
                 response_format={"type": "json_object"},
@@ -518,14 +523,15 @@ class OpenAICompatibleModelClient:
             finish_reason=turn.finish_reason or finish_reason,
         )
 
-    async def _provider_stream(self, profile: ModelProfile, **request):
+    async def _provider_stream(self, profile: ModelProfile, *, single_request: bool = False, **request):
         client = self._async_client_or_create(profile)
         reservation = None
         raw_usage = None
         response_model = None
-        if self._budget:
-            # Avoid unaccounted HTTP retries and unsupported thinking/tool history.
+        if self._budget or single_request:
             client = client.with_options(max_retries=0)
+        if self._budget:
+            # Use the same provider output bound as the funding reservation.
             request.update(max_tokens=self._budget.MAX_OUTPUT, extra_body={"thinking": {"type": "disabled"}})
             reservation = self._budget.reserve(profile, request)
         stream = await client.chat.completions.create(**request)

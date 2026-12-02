@@ -19,6 +19,7 @@ except ImportError:  # pragma: no cover - version skew
 from review_agent.config import Settings
 from review_agent.command_output import preview_text
 from review_agent.db.codec import call_hash
+from review_agent.harness.orchestration import options
 from review_agent.harness.acceptance import AcceptanceGate
 from review_agent.harness.approval import ApprovalDecision, ApprovalPolicy
 from review_agent.harness.context import (
@@ -110,6 +111,7 @@ class CodingDeps:
     run_workspace: Any = None
     skill_loader: Any = None
     mcp_manager: Any = None
+    specialists: Any = None
 
 
 class CodingGraphApp:
@@ -250,16 +252,51 @@ class CodingGraphApp:
             return {"cancel_requested": True, "phase": "ingest"}
 
         step_count = int(state.get("step_count") or 0)
-        if step_count >= deps.settings.review_agent_agent_max_steps:
+        managed_budget = bool(options(run).get("total_calls"))
+        max_steps = options(run).get("coder_steps", deps.settings.review_agent_agent_max_steps)
+        model_id = f"coder:{step_count}"
+        if step_count >= max_steps:
             msg = "Reached max agent steps before a final answer."
             with span("budget.step_limit", status="failed", error_code="step_budget",
-                      step_count=step_count, max_steps=deps.settings.review_agent_agent_max_steps):
+                      step_count=step_count, max_steps=max_steps):
                 deps.store.update_run(run_id, status=RunStatus.FAILED)
                 _emit(deps, run_id, "run.failed", msg, payload={"error_code": "step_budget"})
             return {"done": True, "final_message": msg, "phase": "done"}
 
         history = deps.store.list_messages(session_id)
-        loaded = deps.memory.load_for_turn(state["requirement"])
+        if deps.specialists is not None and (
+            run.task_mode == "plan" or (step_count == 0 and preflight_enabled(run))
+        ):
+            from hashlib import sha256
+
+            supplements = [item.content for item in history
+                           if item.role == "user" and item.message_id in state.get("ingested_message_ids", [])]
+            requirement = "\n".join([state["requirement"], *supplements[-2:]])[:3000]
+            preflight_id = "preflight:" + sha256(requirement.encode()).hexdigest()[:24]
+            try:
+                plan = await deps.specialists.run_task("planner", preflight_id, {"question": requirement})
+            except asyncio.CancelledError:
+                return {"cancel_requested": True, "phase": "ingest"}
+            run = deps.store.get_run(run_id)
+            if run.task_mode == "plan":
+                if not plan.success:
+                    deps.store.update_run(run_id, status=RunStatus.FAILED)
+                    _emit(deps, run_id, "run.failed", plan.summary, payload={"error_code": plan.error_code})
+                    return {"done": True, "final_message": plan.summary, "phase": "done"}
+                from review_agent.harness.specialists import active_plan
+
+                report = active_plan(run)
+                return await _finish_read_only(deps, {
+                    **state, "final_message": json.dumps({
+                        key: report[key] for key in ("files", "steps", "validation", "uncertainties")
+                    }),
+                }, run)
+        memory_query = state["requirement"]
+        if options(run).get("memory_mode", "legacy") != "legacy":
+            latest = [item.content for item in history if item.message_id in state.get("ingested_message_ids", [])]
+            memory_query = " ".join([memory_query, *latest[-2:], *state.get("changed_files", []),
+                                     *state.get("failure_evidence", [])[-1:]])
+        loaded = deps.memory.load_for_turn(memory_query)
         tool_specs = deps.tool_registry.specs()
         try:
             profile = deps.settings.get_model_profile(state.get("profile_id") or deps.profile_id)
@@ -302,6 +339,12 @@ class CodingGraphApp:
                 + (run.review_target.model_dump_json() if run.review_target else "workspace_changes")
                 + f". For delegate_review use run_id={run.run_id} and the current workspace revision."
             )
+        if deps.specialists is not None:
+            from review_agent.harness.specialists import active_plan
+
+            plan = active_plan(run)
+            if plan:
+                mode_instruction += "\nCurrent proposed plan (check against workspace): " + json.dumps(plan, ensure_ascii=False)[:2400]
         try:
             older_repairs = state.get("repair_history", [])[:-1]
             recent_evidence = state.get("failure_evidence", [])
@@ -332,9 +375,10 @@ class CodingGraphApp:
             deps.store.update_run(run_id, status=RunStatus.FAILED)
             _emit(deps, run_id, "run.failed", message, payload={"error_code": "context_budget"})
             return {"done": True, "final_message": message, "phase": "done"}
+        invocation = {"invocation": ("coder", model_id)} if managed_budget else {}
         try:
             turn = await deps.model_complete(
-                assembled.messages, tools=tool_specs,
+                assembled.messages, tools=tool_specs, **invocation,
                 profile_id=state.get("profile_id") or deps.profile_id,
             )
         except TimeoutError:
@@ -367,20 +411,19 @@ class CodingGraphApp:
             )
         from review_agent.db.codec import merge_usage
 
-        current = deps.store.get_run(run_id)
-        budget = dict((current.budget if current else None) or {})
-        budget["max_steps"] = deps.settings.review_agent_agent_max_steps
-        budget.setdefault("reviewer_max_steps", deps.settings.review_agent_reviewer_max_steps)
-        budget["step_count"] = step_count
-        deps.store.update_run(
-            run_id,
-            usage=merge_usage(current.usage if current else None, incoming),
-            budget=budget,
-        )
+        if not managed_budget:
+            current = deps.store.get_run(run_id)
+            budget = dict((current.budget if current else None) or {})
+            budget["max_steps"] = max_steps
+            budget.setdefault("reviewer_max_steps", deps.settings.review_agent_reviewer_max_steps)
+            budget["step_count"] = step_count
+            deps.store.update_run(
+                run_id, usage=merge_usage(current.usage if current else None, incoming), budget=budget,
+            )
         if getattr(turn, "raw_error", None):
             err = str(turn.raw_error).lower()
             error_code = getattr(turn, "error_code", None)
-            if "timeout" in err:
+            if "timeout" in err and not managed_budget:
                 deps.store.update_run(run_id, status=RunStatus.INTERRUPTED)
                 _emit(deps, run_id, "run.interrupted", f"Model timed out: {turn.raw_error}")
                 _graph_interrupt({"reason": "model_timeout", "run_id": run_id, "error": turn.raw_error})
@@ -388,7 +431,7 @@ class CodingGraphApp:
             if (
                 error_code in RECOVERABLE_PROTOCOL_ERRORS
                 and protocol_retries < MAX_PROTOCOL_RETRIES
-                and step_count < deps.settings.review_agent_agent_max_steps
+                and step_count < max_steps
             ):
                 next_retry = protocol_retries + 1
                 retry_note = (
@@ -449,22 +492,24 @@ class CodingGraphApp:
             _emit(deps, run_id, "model.text_delta", content[:500], payload={"text": content})
         _emit(deps, run_id, "model.done", "Model turn complete.")
 
+        assistant_id = f"{run_id}:{model_id}" if managed_budget else str(uuid.uuid4())
         if tool_calls:
             normalized: list[ToolCall] = []
-            for tool_call in tool_calls:
-                call_id = tool_call.call_id or str(uuid.uuid4())
+            for index, tool_call in enumerate(tool_calls):
+                call_id = (str(uuid.uuid5(uuid.NAMESPACE_URL, f"{assistant_id}:{index}"))
+                           if managed_budget else tool_call.call_id or str(uuid.uuid4()))
                 normalized.append(
                     ToolCall(
                         name=tool_call.name,
                         arguments=dict(tool_call.arguments or {}),
                         call_id=call_id,
-                        provider_call_id=tool_call.provider_call_id or call_id,
+                        provider_call_id=tool_call.provider_call_id or tool_call.call_id or call_id,
                     )
                 )
             assistant = Message(
                 role="assistant",
                 content=content,
-                message_id=str(uuid.uuid4()),
+                message_id=assistant_id,
                 session_id=session_id,
                 run_id=run_id,
                 tool_calls=normalized,
@@ -493,7 +538,7 @@ class CodingGraphApp:
         assistant = Message(
             role="assistant",
             content=content or "",
-            message_id=str(uuid.uuid4()),
+            message_id=assistant_id,
             session_id=session_id,
             run_id=run_id,
         )
@@ -587,6 +632,23 @@ class CodingGraphApp:
         if cursor >= len(pending_tools):
             return {"phase": "model", "pending_tool_calls": [], "tool_cursor": 0}
 
+        parallel = options(run).get("parallel_explorers", 1)
+        if deps.specialists is not None and parallel > 1:
+            batch = []
+            for raw in pending_tools[cursor : cursor + parallel]:
+                call = _tool_call_from_dict(raw)
+                if call.name != "delegate_explore":
+                    break
+                validated = deps.tool_registry.validate_arguments(call.name, call.arguments, call_id=call.call_id)
+                if isinstance(validated, ToolResult):
+                    break
+                tool, arguments = validated
+                if deps.approval_policy.evaluate(tool.spec, arguments).decision != ApprovalDecision.ALLOW:
+                    break
+                batch.append((call, arguments))
+            if len(batch) > 1:
+                return await self._explore_batch(state, batch, pending_tools, cursor)
+
         tool_call = _tool_call_from_dict(pending_tools[cursor])
         _emit(deps, run_id, "tool.started", f"Starting {tool_call.name}", tool_call=tool_call)
         registered = deps.tool_registry.get(tool_call.name)
@@ -596,7 +658,13 @@ class CodingGraphApp:
                 observation, call_id=tool_call.call_id or "",
                 fingerprint=call_hash(tool_call) if observation is not None else "", revision=revision,
             ):
-                result, approval_request = await _execute_one_tool(deps, tool_call, run_id=run_id)
+                try:
+                    result, approval_request = await _execute_one_tool(deps, tool_call, run_id=run_id)
+                except asyncio.CancelledError:
+                    current = deps.store.get_run(run_id)
+                    if current is None or not current.cancel_requested:
+                        raise
+                    return {"cancel_requested": True, "phase": "tool"}
                 if observation is not None and not result.success:
                     code = result.error_code
                     status = {
@@ -671,6 +739,43 @@ class CodingGraphApp:
             "workspace_revision": compute_workspace_revision(deps.workspace_root),
         }
 
+    async def _explore_batch(self, state, batch, pending_tools, cursor):
+        deps = self.deps
+        run_id = state["run_id"]
+
+        async def execute(call, arguments):
+            prior = deps.store.get_tool_execution(call.call_id)
+            if prior and prior.result is not None:
+                return prior.result
+            _emit(deps, run_id, "tool.started", "Starting delegate_explore", tool_call=call)
+            try:
+                return await deps.specialists.run_task("explorer", call.call_id, arguments)
+            except asyncio.CancelledError:
+                current = deps.store.get_run(run_id)
+                if current is None or not current.cancel_requested:
+                    raise
+                return ToolResult(success=False, summary="Exploration cancelled.", error_code="cancelled")
+
+        # Each specialist owns its tools and execution context. The parent commits in call order.
+        results = await asyncio.gather(*(execute(call, args) for call, args in batch), return_exceptions=True)
+        failure_evidence = list(state.get("failure_evidence") or [])
+        for (call, _), result in zip(batch, results, strict=True):
+            if isinstance(result, BaseException):
+                raise result
+            result = result.model_copy(update={"call_id": call.call_id})
+            _persist_tool_result(deps, state, call, result, execution_meta={})
+            _emit(deps, run_id, "tool.finished", result.summary, tool_call=call, tool_result=result)
+            if not result.success:
+                failure_evidence.append(result.summary[:300])
+        next_cursor = cursor + len(batch)
+        remaining = next_cursor < len(pending_tools)
+        return {
+            "phase": "tool" if remaining else "model",
+            "tool_cursor": next_cursor if remaining else 0,
+            "pending_tool_calls": pending_tools if remaining else [],
+            "failure_evidence": failure_evidence[-8:],
+        }
+
     async def _accept_or_continue(self, state: CodingGraphState) -> dict[str, Any]:
         deps = self.deps
         run_id = state["run_id"]
@@ -738,7 +843,7 @@ class CodingGraphApp:
                     size_bytes=len(body), content_hash=file_sha256(body),
                     storage_path=patch.relative_to(deps.workspace_manager.data_root).as_posix(),
                 ))
-            deps.store.update_run(run_id, status=RunStatus.SUCCEEDED)
+            complete_delivery(deps, run_id, state, RunStatus.SUCCEEDED)
             deps.memory.extract_after_turn(
                 state["requirement"], final, list(state.get("failure_evidence") or [])
             )
@@ -755,7 +860,7 @@ class CodingGraphApp:
         max_repairs = deps.settings.review_agent_max_verification_repairs
         if repair_rounds >= max_repairs:
             final = f"Acceptance failed after {max_repairs} repair rounds."
-            deps.store.update_run(run_id, status=RunStatus.FAILED)
+            complete_delivery(deps, run_id, state, RunStatus.FAILED)
             _emit(deps, run_id, "run.failed", final, payload={"error_code": "verification_budget"})
             return {
                 "done": True,
@@ -800,6 +905,26 @@ class CodingGraphApp:
             "final_message": "",
         }
 
+
+
+def complete_delivery(deps, run_id, state, status):
+    run = deps.store.get_run(run_id)
+    intent = None
+    if options(run).get("reflection") and (
+        status == RunStatus.SUCCEEDED or state.get("repair_history")
+    ):
+        from review_agent.harness.memory.reflection import prepare_reflection
+
+        intent = prepare_reflection(deps.workspace_root, run, state,
+                                    eligible_for_reuse=status == RunStatus.SUCCEEDED,
+                                    artifacts=deps.store.list_artifacts(run_id))
+    kwargs = {"reflection_intent": intent} if intent else {}
+    deps.store.update_run(run_id, status=status, **kwargs)
+
+
+def preflight_enabled(run) -> bool:
+    mode = options(run).get("planner")
+    return mode == "always" or (mode == "auto" and len(run.requirement) >= 600)
 
 
 def _next_node(current: str, state: CodingGraphState) -> str:
@@ -1230,12 +1355,16 @@ def _persist_tool_result(
     state: CodingGraphState,
     tool_call: ToolCall,
     result: ToolResult,
+    *, execution_meta: dict[str, Any] | None = None,
 ) -> None:
     existing = deps.store.get_tool_execution(tool_call.call_id)
-    if existing is not None and existing.result is not None:
-        return
+    persisted = existing is not None and existing.result is not None
+    if persisted:
+        result = existing.result
     meta = {}
-    if deps.execution_context is not None:
+    if execution_meta is not None:
+        meta = execution_meta
+    elif deps.execution_context is not None:
         meta = dict(getattr(deps.execution_context, "last_execution_meta", {}) or {})
     output = result.observation()
     root = _artifact_root(deps)
@@ -1244,7 +1373,8 @@ def _persist_tool_result(
     if len(output) > limit and not references and root is not None:
         references = [store_observation(root, tool_call.call_id, output)]
     observation = mark_truncated_observation(output, references=references, limit=limit)
-    deps.store.complete_tool_execution(tool_call.call_id, result, execution_meta=meta or None)
+    if not persisted:
+        deps.store.complete_tool_execution(tool_call.call_id, result, execution_meta=meta or None)
     provider_id = tool_call.provider_call_id or tool_call.call_id
     deps.store.append_message(
         Message(

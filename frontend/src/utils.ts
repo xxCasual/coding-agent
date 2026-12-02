@@ -128,7 +128,8 @@ export function reviewVersionLabel(run: RunRecord): string {
 
 export function reviewActivity(run: RunRecord, events: RunEvent[]): string {
   if (run.review?.mode === "off" || run.review?.enabled === false) return "未启用";
-  const last = events.filter(event => (!event.run_id || event.run_id === run.run_id) && event.type === "delegate.started").at(-1);
+  const last = events.filter(event => (!event.run_id || event.run_id === run.run_id) && event.type === "delegate.started"
+    && (!event.payload?.role || event.payload.role === "reviewer")).at(-1);
   if (last && last.payload?.subtask_id !== run.review?.subtask_id) {
     const completed = events.find(event => event.type === "delegate.completed" && event.payload?.subtask_id === last.payload?.subtask_id);
     if (completed) return `${reviewLabel("default", String(completed.payload?.status))} · 正在同步报告`;

@@ -249,6 +249,7 @@ def run_from_row(
     review: dict[str, Any] | None = None,
     task_mode: str = "develop",
     review_target: dict[str, Any] | None = None,
+    orchestration: dict[str, Any] | None = None,
 ) -> RunRecord:
     from review_agent.harness.review_target import ReviewTarget
     return RunRecord(
@@ -275,6 +276,7 @@ def run_from_row(
         review=review,
         task_mode=task_mode,
         review_target=ReviewTarget.model_validate(review_target) if review_target else None,
+        orchestration=orchestration,
     )
 
 

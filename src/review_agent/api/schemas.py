@@ -1,3 +1,4 @@
+from typing import Literal
 import json
 
 from pydantic import BaseModel, model_validator
@@ -91,6 +92,10 @@ class RunCreateRequest(BaseModel):
     reviewer: str = "default"
     task_mode: TaskMode = "develop"
     review_target: ReviewTarget | None = None
+
+    explorer: bool | None = None
+    planner: Literal["off", "on_demand", "auto", "always"] | None = None
+    memory_mode: Literal["off", "readonly", "readwrite"] | None = None
 
     @model_validator(mode="after")
     def check_task_options(self):

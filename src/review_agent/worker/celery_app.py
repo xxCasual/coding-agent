@@ -24,6 +24,7 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     beat_schedule={
+        "scan-reflections": {"task": "review_agent.scan_reflections", "schedule": 15.0},
         "scan-dispatch-pending": {
             "task": "review_agent.scan_dispatch_pending",
             "schedule": 15.0,

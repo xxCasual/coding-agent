@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { ArrowUp, Code2, FolderGit2, MessageSquare, Plus, Square } from "lucide-react";
 import { ChatPanel, conversationMessages } from "./components/ChatPanel";
+import { WorkspaceMemoryPanel } from "./components/OrchestrationPanels";
+import type { RunFeatures } from "./types";
 import { ReportPanel } from "./components/ReportPanel";
 import { useCodingSession } from "./hooks/useCodingSession";
 import { isTerminalRunStatus, statusLabel, currentVerificationLabel, taskModeLabel, reviewActivity, reviewVersionLabel } from "./utils";
@@ -8,6 +10,10 @@ import { isTerminalRunStatus, statusLabel, currentVerificationLabel, taskModeLab
 export function App() {
   const app = useCodingSession();
   const [details, setDetails] = useState(false);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const [features, setFeatures] = useState<RunFeatures>({});
+  const runFeatures = app.taskMode === "develop" ? features : { ...features, explorer: undefined };
+
   const current = app.activeRun || app.selectedRun;
   const active = app.activeRun;
   const cancelling = Boolean(active?.cancel_requested);
@@ -21,10 +27,12 @@ export function App() {
     <aside className="sidebar" aria-label="项目与会话">
       <div className="brand"><span className="brand-icon"><Code2 size={20} /></span><strong>Coding Agent</strong><span className="demo-badge">DEMO</span></div>
       <label className="sidebar-label" htmlFor="workspace-id">项目</label>
-      <div className="workspace-select"><FolderGit2 size={16} /><select id="workspace-id" value={app.workspaceId} disabled={locked || app.loading} onChange={event => { app.changeWorkspace(event.target.value); setDetails(false); }}>
+      <div className="workspace-select"><FolderGit2 size={16} /><select id="workspace-id" value={app.workspaceId} disabled={locked || app.loading} onChange={event => { app.changeWorkspace(event.target.value); setDetails(false); setFeatures({}); }}>
         {!app.workspaces.length && <option value="">暂无项目</option>}{app.workspaces.map(item => <option key={item.workspace_id} value={item.workspace_id}>{item.display_name}</option>)}
       </select></div>
       <button className="new-chat secondary" disabled={locked || app.loading || !app.workspaceId} onClick={() => { app.newSession(); setDetails(false); }}><Plus size={17} />新建对话</button>
+      {app.workspaceId && <button className="secondary" aria-expanded={memoryOpen} onClick={() => setMemoryOpen(!memoryOpen)}>工作区记忆</button>}
+      {app.workspaceId && memoryOpen && <WorkspaceMemoryPanel key={app.workspaceId} workspaceId={app.workspaceId} />}
       <p className="sidebar-label history-heading">最近会话 <span>{sessionOptions.length}</span></p>
       <nav className="session-list" aria-label="会话列表">{sessionOptions.map(item => <button className={`session-item ${app.sessionId === item.session_id ? "selected" : ""}`} key={item.session_id} disabled={locked} aria-current={app.sessionId === item.session_id ? "page" : undefined} title={item.session_id} onClick={() => { void app.openSession(item.session_id); setDetails(false); }}>
         <MessageSquare size={15} /><span><strong>{item.created_at.slice(0, 10)} 的对话</strong><small>{item.session_id.slice(0, 12)}</small></span>
@@ -59,7 +67,7 @@ export function App() {
         </div>}
         {app.error && <div className="banner error" role="alert">{app.error}{!app.busy && <button className="secondary" onClick={() => app.sessionId ? void app.openSession(app.sessionId) : void app.bootstrap()}>重新加载</button>}</div>}
         {app.notice && !app.error && <p className="notice" role="status">{app.notice}</p>}
-        <form className="composer" onSubmit={event => { event.preventDefault(); void app.send(); }}>
+        <form className="composer" onSubmit={event => { event.preventDefault(); void app.send(runFeatures); }}>
           <div className="mode-controls">
             <label htmlFor="task-mode">任务模式</label>
             <select id="task-mode" value={app.taskMode} disabled={locked || app.loading || Boolean(app.activeId)} onChange={event => app.setTaskMode(event.target.value as typeof app.taskMode)}>
@@ -67,6 +75,20 @@ export function App() {
             </select>
             <small>{app.activeId ? "本轮模式已固定" : app.taskMode === "develop" ? "下一轮：实现、验证并交付改动" : app.taskMode === "review" ? "下一轮：只读检查并返回报告" : "下一轮：只读分析并返回实施计划"}</small>
           </div>
+          {!app.activeId && <details>
+            <summary>协作与记忆</summary>
+            <div className="mode-controls">
+              {app.taskMode === "develop" && <label>Explorer <select value={features.explorer == null ? "" : String(features.explorer)} onChange={event => setFeatures({ ...features, explorer: event.target.value ? event.target.value === "true" : undefined })}>
+                <option value="">服务端默认</option><option value="true">开启</option><option value="false">关闭</option>
+              </select></label>}
+              {app.taskMode !== "review" && <label>Planner <select value={features.planner ?? ""} onChange={event => setFeatures({ ...features, planner: (event.target.value || undefined) as RunFeatures["planner"] })}>
+                <option value="">服务端默认</option><option value="off">关闭</option><option value="on_demand">按需</option><option value="auto">自动</option><option value="always">编辑前</option>
+              </select></label>}
+              <label>记忆 <select value={features.memoryMode ?? ""} onChange={event => setFeatures({ ...features, memoryMode: (event.target.value || undefined) as RunFeatures["memoryMode"] })}>
+                <option value="">服务端默认</option><option value="off">关闭</option><option value="readonly">只读</option><option value="readwrite">可提出候选</option>
+              </select></label>
+            </div>
+          </details>}
           {app.taskMode === "review" && <fieldset className="review-inputs" disabled={locked || app.loading || Boolean(app.activeId)}>
             <legend>审查范围</legend>
             <label htmlFor="review-kind">目标</label><select id="review-kind" value={app.reviewTarget?.kind} onChange={event => app.setTargetKind(event.target.value as typeof app.targetKind)}>
@@ -77,7 +99,7 @@ export function App() {
             {app.reviewTarget?.kind === "run_changes" && <small>只审查任务不会修改源码，因此本任务改动通常为空；已有代码请选择指定路径。</small>}
           </fieldset>}
           <label className="sr-only" htmlFor="chat-message">任务需求</label><textarea id="chat-message" rows={3} placeholder="想一起做点什么？描述需求，或粘贴报错…" value={app.draft} disabled={app.loading || app.busy || !app.workspaceId} onChange={event => app.setDraft(event.target.value)} onKeyDown={event => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); void app.send(); }
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); void app.send(runFeatures); }
           }} />
           <div className="composer-footer"><span>{hint}</span><div>{active && !isTerminalRunStatus(active.status) && <button type="button" className="secondary stop-button" disabled={locked || cancelling} onClick={() => void app.control("cancel")}><Square size={12} />{cancelling ? "取消中" : "取消"}</button>}<button className="send-button" type="submit" aria-label={app.busy ? "发送中" : "发送"} disabled={!app.draft.trim() || !app.workspaceId || app.blocked || app.invalidScope || locked}><ArrowUp size={19} /></button></div></div>
         </form>

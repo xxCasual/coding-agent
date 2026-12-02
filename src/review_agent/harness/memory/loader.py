@@ -76,4 +76,11 @@ def _entry_text(item: MemoryIndexItem | MemoryEntry) -> str:
 
 
 def _tokens(text: str) -> set[str]:
-    return {token.lower() for token in re.findall(r"[A-Za-z0-9_\u4e00-\u9fff]+", text)}
+    tokens = {word.lower() for word in re.findall(r"[A-Za-z0-9_]+", text)}
+    for word in re.findall(r"[A-Za-z][A-Za-z0-9_]*", text):
+        parts = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", word).split("_")
+        tokens.update(part.lower() for part in parts if part)
+    for phrase in re.findall(r"[\u3400-\u9fff]+", text):
+        tokens.update(phrase[i:i + 2] for i in range(max(1, len(phrase) - 1)))
+    tokens.update(path.lower() for path in re.findall(r"[\w.\-]+(?:/[\w.\-]+)+", text))
+    return tokens

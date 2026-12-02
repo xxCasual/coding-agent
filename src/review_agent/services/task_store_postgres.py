@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -32,6 +34,7 @@ from review_agent.db.models import (
     RunRow,
     SessionRow,
     ToolExecutionRow,
+    WorkspaceMemoryRow,
 )
 from review_agent.harness.models import (
     ACTIVE_RUN_STATUSES,
@@ -118,6 +121,7 @@ class PostgresTaskStore:
         reviewer: str = "default",
         task_mode: TaskMode = "develop",
         review_target: ReviewTarget | None = None,
+        orchestration: dict[str, Any] | None = None,
     ) -> RunRecord:
         return self._insert_run(
             session_id,
@@ -130,6 +134,7 @@ class PostgresTaskStore:
             reviewer=reviewer,
             task_mode=task_mode,
             review_target=review_target,
+            orchestration=orchestration,
         )
 
     def create_run_bundle(
@@ -147,6 +152,7 @@ class PostgresTaskStore:
         reviewer: str = "default",
         task_mode: TaskMode = "develop",
         review_target: ReviewTarget | None = None,
+        orchestration: dict[str, Any] | None = None,
     ) -> RunRecord:
         from review_agent.harness.review_state import initial_review_state
 
@@ -162,7 +168,7 @@ class PostgresTaskStore:
                 raise KeyError(f"unknown session: {session_id}")
             existing = self._locked_idempotent_run(db, session_id, idempotency_key)
             if existing is not None:
-                if not same_run_request(_run_record(existing), requirement, profile_id, spec, reviewer, task_mode, review_target):
+                if not same_run_request(_run_record(existing), requirement, profile_id, spec, reviewer, task_mode, review_target, orchestration):
                     raise ValueError("idempotency key conflict")
                 return _run_record(existing)
             if self._active_run_row(db, session_id) is not None:
@@ -182,6 +188,7 @@ class PostgresTaskStore:
                 review=initial_review_state("off" if task_mode == "plan" else reviewer),
                 task_mode=task_mode,
                 review_target=review_target.model_dump(mode="json") if review_target else None,
+                orchestration=orchestration,
                 created_at=now,
                 updated_at=now,
             )
@@ -216,7 +223,8 @@ class PostgresTaskStore:
                 db.flush()
             except IntegrityError as exc:
                 return self._resolve_create_conflict(db, session_id, idempotency_key, requirement, exc,
-                    profile_id=profile_id, spec=spec, reviewer=reviewer, task_mode=task_mode, review_target=review_target)
+                    profile_id=profile_id, spec=spec, reviewer=reviewer, task_mode=task_mode, review_target=review_target,
+                    orchestration=orchestration)
             db.refresh(run)
             return _run_record(run)
 
@@ -259,13 +267,18 @@ class PostgresTaskStore:
         review: dict[str, Any] | None = None,
         clear_owner: bool = False,
         workspace_snapshot: dict[str, Any] | None = None,
+        reflection_intent: dict[str, Any] | None = None,
     ) -> RunRecord:
         with session_scope(self._factory) as db:
-            row = db.get(RunRow, run_id)
+            row = db.get(RunRow, run_id, with_for_update=reflection_intent is not None)
             if row is None:
                 raise KeyError(f"unknown run: {run_id}")
             if workspace_snapshot is not None:
                 row.workspace_snapshot = dict(workspace_snapshot)
+            if reflection_intent is not None:
+                from review_agent.harness.memory.reflection import terminal_journal
+
+                row.orchestration = terminal_journal(row.orchestration, status, reflection_intent)
             if status is not None:
                 row.status = status.value if isinstance(status, RunStatus) else str(status)
             if cancel_requested is not None:
@@ -298,6 +311,69 @@ class PostgresTaskStore:
             db.flush()
             db.refresh(row)
             return _run_record(row)
+
+    def pending_reflections(self) -> list[str]:
+        from datetime import datetime, timedelta, timezone
+
+        with session_scope(self._factory) as db:
+            state = RunRow.orchestration["reflection"]["status"].astext
+            return list(db.scalars(select(RunRow.run_id).where(
+                or_(state.in_(("pending", "extracted")),
+                    (state == "sending") &
+                    (RunRow.orchestration["reflection"]["started_at"].astext <
+                     (datetime.now(timezone.utc) - timedelta(minutes=3)).isoformat())),
+            ).limit(100)))
+
+    def finish_reflection(self, run_id: str, records: list[dict]) -> None:
+        with session_scope(self._factory) as db:
+            row = db.get(RunRow, run_id, with_for_update=True)
+            journal = dict(row.orchestration or {})
+            intent = journal.get("reflection") or {}
+            if intent.get("status") != "extracted":
+                return
+            for record in sorted(records, key=lambda item: item["memory_id"]):
+                db.execute(insert(WorkspaceMemoryRow).values(
+                    workspace_id=record["workspace_id"], memory_id=record["memory_id"], record=record,
+                ).on_conflict_do_nothing(index_elements=["workspace_id", "memory_id"]))
+            journal["reflection"] = {**intent, "status": "completed",
+                                      "memory_ids": [item["memory_id"] for item in records]}
+            row.orchestration = journal
+
+    def list_memories(self, workspace_id: str, session_id: str | None = None) -> list[dict]:
+        with session_scope(self._factory) as db:
+            return list(db.scalars(select(WorkspaceMemoryRow.record).where(
+                WorkspaceMemoryRow.workspace_id == workspace_id,
+                or_(WorkspaceMemoryRow.session_id.is_(None), WorkspaceMemoryRow.session_id == session_id),
+            )))
+
+    def save_memory(self, record: dict) -> dict:
+        key = record["workspace_id"], record["memory_id"]
+        with session_scope(self._factory) as db:
+            db.execute(insert(WorkspaceMemoryRow).values(
+                workspace_id=key[0], memory_id=key[1], session_id=record.get("session_id"),
+                record=record,
+            ).on_conflict_do_nothing(index_elements=["workspace_id", "memory_id"]))
+            return db.get(WorkspaceMemoryRow, key).record
+
+    def set_memory_status(self, workspace_id: str, memory_id: str, action: str) -> dict | None:
+        from review_agent.harness.memory.engineering import apply_memory_action
+
+        with session_scope(self._factory) as db:
+            entry = db.get(WorkspaceMemoryRow, (workspace_id, memory_id), with_for_update=True)
+            if entry is None or entry.session_id is not None:
+                return None
+            entry.record = apply_memory_action(entry.record, action)
+            return entry.record
+
+    def mutate_orchestration(self, run_id: str, mutate: Callable[[RunRecord], Any]) -> Any:
+        with session_scope(self._factory) as db:
+            row = db.execute(select(RunRow).where(RunRow.run_id == run_id).with_for_update()).scalar_one()
+            run = _run_record(row)
+            result = mutate(run)
+            row.orchestration = run.orchestration
+            row.budget = run.budget
+            row.usage = run.usage
+            return result
 
     def list_dispatch_pending(self) -> list[RunRecord]:
         with session_scope(self._factory) as db:
@@ -697,6 +773,7 @@ class PostgresTaskStore:
         reviewer: str = "default",
         task_mode: TaskMode = "develop",
         review_target: ReviewTarget | None = None,
+        orchestration: dict[str, Any] | None = None,
     ) -> RunRecord:
         from review_agent.harness.review_state import initial_review_state
 
@@ -712,7 +789,7 @@ class PostgresTaskStore:
             if idempotency_key:
                 existing = self._locked_idempotent_run(db, session_id, idempotency_key)
                 if existing is not None:
-                    if not same_run_request(_run_record(existing), requirement, profile_id, spec, reviewer, task_mode, review_target):
+                    if not same_run_request(_run_record(existing), requirement, profile_id, spec, reviewer, task_mode, review_target, orchestration):
                         raise ValueError("idempotency key conflict")
                     return _run_record(existing)
             if self._active_run_row(db, session_id) is not None:
@@ -730,6 +807,7 @@ class PostgresTaskStore:
                 review=initial_review_state("off" if task_mode == "plan" else reviewer),
                 task_mode=task_mode,
                 review_target=review_target.model_dump(mode="json") if review_target else None,
+                orchestration=orchestration,
                 created_at=now,
                 updated_at=now,
             )
@@ -738,7 +816,8 @@ class PostgresTaskStore:
                 db.flush()
             except IntegrityError as exc:
                 return self._resolve_create_conflict(db, session_id, idempotency_key, requirement, exc,
-                    profile_id=profile_id, spec=spec, reviewer=reviewer, task_mode=task_mode, review_target=review_target)
+                    profile_id=profile_id, spec=spec, reviewer=reviewer, task_mode=task_mode, review_target=review_target,
+                    orchestration=orchestration)
             db.refresh(row)
             return _run_record(row)
 
@@ -764,6 +843,7 @@ class PostgresTaskStore:
         exc: IntegrityError,
         *, profile_id: str, spec: AcceptanceSpec, reviewer: str,
         task_mode: TaskMode, review_target: ReviewTarget | None,
+        orchestration: dict[str, Any] | None,
     ) -> RunRecord:
         db.rollback()
         if idempotency_key:
@@ -773,7 +853,7 @@ class PostgresTaskStore:
                 )
             ).scalar_one_or_none()
             if existing is not None:
-                if not same_run_request(_run_record(existing), requirement, profile_id, spec, reviewer, task_mode, review_target):
+                if not same_run_request(_run_record(existing), requirement, profile_id, spec, reviewer, task_mode, review_target, orchestration):
                     raise ValueError("idempotency key conflict") from exc
                 return _run_record(existing)
         raise RuntimeError("session already has an active run") from exc
@@ -812,6 +892,7 @@ def _run_record(row: RunRow) -> RunRecord:
         heartbeat_at=iso(row.heartbeat_at) if row.heartbeat_at else None,
         attention=row.attention,
         review=row.review,
+        orchestration=row.orchestration,
     )
 
 

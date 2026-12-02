@@ -7,6 +7,7 @@ export function reviewRounds(run: RunRecord, events: RunEvent[]): ReviewState[] 
   const rounds = new Map<string, ReviewState>();
   for (const event of events) {
     if (event.run_id && event.run_id !== run.run_id) continue;
+    if (event.payload?.role && event.payload.role !== "reviewer") continue;
     const id = event.payload?.subtask_id;
     if (typeof id !== "string") continue;
     if (event.type === "delegate.started" || event.type === "delegate.completed") {

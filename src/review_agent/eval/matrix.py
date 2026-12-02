@@ -21,10 +21,11 @@ from review_agent.eval.summarize import read_jsonl, summarize_rows
 from review_agent.harness.budget import BudgetLedger
 from review_agent.run_trace import load_trace, summarize_trace
 
-Design = Literal["harness", "context"]
+Design = Literal["harness", "context", "explorer", "memory"]
 Arm = tuple[str, EvalVariant, bool]
 _ARMS: dict[Design, tuple[Arm, ...]] = {
     "harness": (("baseline", "baseline", True), ("test-loop", "test-loop", True), ("full", "full", True)),
+    "explorer": (("full", "full", True), ("full-expanded", "full", True), ("full-explorer", "full", True)),
     "context": (("context-off", "test-loop", False), ("context-on", "test-loop", True)),
 }
 _PROVIDER_FAILURES = {"budget_exhausted", "missing_api_key", "model_timeout", "stream_failed", "TimeoutError"}
@@ -38,6 +39,7 @@ def run_matrix(
     settings: Settings,
     profile_id: str = "deepseek",
     repo_root: Path = REPO_ROOT,
+    task_ids: tuple[str, ...] = (),
 ) -> dict:
     profile = settings.get_model_profile(profile_id)
     if not settings.api_key_for_profile(profile) or not settings.review_agent_budget_path:
@@ -51,6 +53,11 @@ def run_matrix(
     ledger.require_available(profile)
     image = resolve_task_image(settings)
     tasks = load_manifest(manifest, repo_root=repo_root)
+    if task_ids:
+        wanted = set(task_ids)
+        tasks = [task for task in tasks if task.task_id in wanted]
+        if wanted != {task.task_id for task in tasks}:
+            raise ValueError("One or more requested tasks are absent from the manifest")
     if not tasks or not all(task.tree_hash and task.difficulty for task in tasks):
         raise ValueError("The matrix requires frozen tree hashes and difficulties for every task")
     if design == "context" and not 5 <= len(tasks) <= 10:
@@ -65,6 +72,10 @@ def run_matrix(
         "review_agent_skills_extra_roots": "",
         "review_agent_demo_fixture": None,
     })
+    if design == "memory":
+        if len(tasks) != 2:
+            raise ValueError("A memory experiment needs two task IDs from the same source in manifest order")
+        return _run_memory_pair(tasks, output, settings, profile_id, repo_root, commit, image, ledger)
     arms = _ARMS[design]
     protocol = {
         "design": design,
@@ -83,6 +94,10 @@ def run_matrix(
         "reviewer_max_steps": settings.review_agent_reviewer_max_steps,
         "context_reserve_output_tokens": settings.review_agent_context_reserve_output_tokens,
         "tasks": [{"task_id": task.task_id, "tree_hash": task.tree_hash, "budget": task.budget} for task in tasks],
+        **({"explorer_protocol": {"budget_multiplier": 2,
+                                   "explorer_max_steps": settings.review_agent_explorer_max_steps,
+                                   "planner": "off", "memory": "off", "web_search": False}}
+           if design == "explorer" else {}),
         "arms": [{"name": name, "variant": variant, "context_optimization": optimize}
                  for name, variant, optimize in arms],
     }
@@ -102,7 +117,8 @@ def run_matrix(
                 if commit not in prior:
                     prior.append(commit)
                 protocol["resumed_commits"] = prior
-        checks = preflight_manifest(manifest, repo_root, settings)
+        checks = (preflight_manifest(manifest, repo_root, settings, task_ids=list(task_ids))
+                  if task_ids else preflight_manifest(manifest, repo_root, settings))
         _write_json(output / "preflight.json", checks)
         if any(not row["passed"] for row in checks):
             raise ValueError("Corpus preflight failed. See preflight.json")
@@ -132,8 +148,9 @@ def run_matrix(
                     continue
                 ledger.require_available(profile)
                 selected = settings.model_copy(update={"review_agent_context_optimization": optimize})
+                extra = {"experiment": name} if design == "explorer" else {}
                 result = run_eval_task(task, variant=variant, repo_root=repo_root, code_commit=commit,
-                                       settings=selected, profile_id=profile_id, image_id=image)
+                                       settings=selected, profile_id=profile_id, image_id=image, **extra)
                 row = {**result.to_json(), "arm": name}
                 if result.candidate_hash != expected_hashes[(task.task_id, name)]:
                     raise ValueError(f"{task.task_id}: generated snapshot differs from preflight")
@@ -156,10 +173,60 @@ def run_matrix(
         summary = {name: summarize_rows([row for row in rows if row["arm"] == name]) for name, _, _ in arms}
         report = {"design": design, "expected_attempts": len(expected), "arms": summary,
                   "observability": _trace_totals(rows)}
+        if design == "explorer":
+            passed = {(row["task_id"], row["arm"]): row["delivery_passed"] for row in rows}
+            report["paired_tasks"] = [
+                {"task_id": task.task_id, **{name: passed[(task.task_id, name)] for name, _, _ in arms}}
+                for task in tasks
+            ]
         if design == "context":
             report["pairs"] = summarize_context_pairs(rows)
         _write_json(output / "summary.json", report)
         return report
+
+
+def _run_memory_pair(tasks, output, settings, profile_id, repo_root, commit, image, ledger):
+    from uuid import uuid4
+
+    from review_agent.harness.model_client import OpenAICompatibleModelClient
+    from review_agent.harness.task_store import InMemoryTaskStore
+
+    if tasks[0].source is None or tasks[1].source is None or tasks[0].source.repository != tasks[1].source.repository:
+        raise ValueError("Memory pair must share an upstream repository with frozen task snapshots")
+    output.mkdir(parents=True, exist_ok=True)
+    run_path = output / "runs.jsonl"
+    if run_path.exists():
+        raise ValueError("Use an empty output directory for a new memory pair")
+    _write_json(output / "protocol.json", {
+        "design": "memory", "commit": commit, "image": image,
+        "profile": asdict(settings.get_model_profile(profile_id)),
+        "tasks": [{"task_id": task.task_id, "tree_hash": task.tree_hash, "budget": task.budget} for task in tasks],
+    })
+    rows = []
+    with run_path.open("x", encoding="utf-8") as handle:
+        for arm in ("memory-off", "memory-on"):
+            store = InMemoryTaskStore()
+            namespace = f"eval-memory-{uuid4().hex}"
+            ledger.require_available(settings.get_model_profile(profile_id))
+            client = OpenAICompatibleModelClient(settings=settings)
+            for index, task in enumerate(tasks):
+                experiment = "memory-seed" if index == 0 else ("memory-read" if arm == "memory-on" else None)
+                result = run_eval_task(
+                    task, variant="full", repo_root=repo_root, code_commit=commit, settings=settings,
+                    profile_id=profile_id, image_id=image, experiment=experiment,
+                    memory_store=store, memory_workspace_id=namespace, reflection_client=client,
+                )
+                row = {"arm": arm, **result.to_json()}
+                rows.append(row)
+                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+                handle.flush()
+                if result.outcome in {"platform", "environment"}:
+                    raise ValueError(f"Memory pair stopped at {task.task_id}/{arm}: {result.outcome}")
+                if experiment == "memory-seed" and row["budget"].get("reflection", {}).get("status") != "completed":
+                    raise ValueError("Treatment seed did not complete reflection")
+    report = {"design": "memory", "expected_attempts": 4, "rows": rows}
+    _write_json(output / "summary.json", report)
+    return report
 
 
 def _clean_commit(root: Path) -> str:

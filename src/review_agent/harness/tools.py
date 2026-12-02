@@ -36,6 +36,7 @@ from review_agent.harness.tool_params import (
     SearchTextParams,
     SubmitReviewResponseParams,
 )
+from review_agent.harness.workspace_revision import should_skip_relative
 from review_agent.services.command_runner import CommandRunner
 from review_agent.services.executor import ExecutionStatus, Executor
 from review_agent.services.patch_apply import apply_patch
@@ -378,6 +379,7 @@ def build_reviewer_tool_registry(
     *,
     executor: Executor | None = None,
     execution_context: ExecutionContext | None = None,
+    source_only: bool = False,
 ) -> ToolRegistry:
     """Read-only tools for the independent Reviewer loop. No write, shell, or nested delegate."""
     workspace = Path(workspace_root).resolve()
@@ -392,7 +394,7 @@ def build_reviewer_tool_registry(
             ToolRisk.READ_ONLY,
             ReplayCategory.REPEATABLE_READ,
             ListFilesParams,
-            _list_files(workspace),
+            _list_files(workspace, source_only=source_only),
         ),
         _tool(
             "read_file",
@@ -408,7 +410,7 @@ def build_reviewer_tool_registry(
             ToolRisk.READ_ONLY,
             ReplayCategory.REPEATABLE_READ,
             SearchTextParams,
-            _search_text(workspace, runner, ctx),
+            _search_text(workspace, runner, ctx, source_only=source_only),
         ),
         _tool(
             "git_status",
@@ -570,7 +572,7 @@ def _delegate_review(
             focus=focus,
             target=resolved,
             emit=emit,
-            extra_started={"run_id": run_id},
+            extra_started={"run_id": run_id, "call_id": execution_context.call_id if execution_context else None},
         )
         return review_tool_result(result)
 
@@ -671,13 +673,13 @@ def _tool(
     )
 
 
-def _list_files(workspace: Path):
+def _list_files(workspace: Path, *, source_only: bool = False):
     def handler(arguments: dict[str, Any]) -> ToolResult:
         root = _resolve_workspace_path(workspace, arguments.get("path", "."))
         limit = int(arguments["limit"])
         files: list[str] = []
         for path in root.rglob("*") if root.is_dir() else [root]:
-            if _skip_path(path):
+            if _skip_tool_path(workspace, path, source_only):
                 continue
             files.append(path.relative_to(workspace).as_posix())
             if len(files) >= limit:
@@ -719,17 +721,19 @@ def _read_run_log(executor: Executor):
     return handler
 
 
-def _search_text(workspace: Path, runner: CommandRunner, ctx: ExecutionContext):
+def _search_text(workspace: Path, runner: CommandRunner, ctx: ExecutionContext, *, source_only: bool = False):
     def handler(arguments: dict[str, Any]) -> ToolResult:
         query = str(arguments["query"])
         root = _resolve_workspace_path(workspace, arguments.get("path", "."))
         limit = int(arguments["limit"])
         if shutil.which("rg"):
+            excluded = ["--glob", "!.env*"] if source_only else []
             result = runner.run(
                 [
                     "rg",
                     "-n",
                     "--no-heading",
+                    *excluded,
                     "--",
                     query,
                     root.relative_to(workspace).as_posix(),
@@ -750,8 +754,8 @@ def _search_text(workspace: Path, runner: CommandRunner, ctx: ExecutionContext):
                 artifact_refs=refs,
             )
         matches: list[str] = []
-        for path in root.rglob("*"):
-            if _skip_path(path) or not path.is_file():
+        for path in root.rglob("*") if root.is_dir() or not source_only else [root]:
+            if _skip_tool_path(workspace, path, source_only) or not path.is_file():
                 continue
             for line_no, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
                 if query in line:
@@ -1082,6 +1086,13 @@ def _resolve_workspace_path(workspace: Path, value: Any) -> Path:
     if not _is_relative_to(resolved, workspace):
         raise ValueError("path must stay inside the workspace")
     return resolved
+
+
+def _skip_tool_path(workspace: Path, path: Path, source_only: bool) -> bool:
+    if not source_only:
+        return _skip_path(path)
+    return (should_skip_relative(path.relative_to(workspace).as_posix())
+            or not path.resolve().is_relative_to(workspace))
 
 
 def _skip_path(path: Path) -> bool:

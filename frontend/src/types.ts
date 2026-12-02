@@ -197,3 +197,36 @@ export interface InlineStatus {
 }
 
 export const TERMINAL_RUN_STATUSES: readonly RunStatus[] = ["succeeded", "failed", "cancelled"];
+
+export type RunFeatures = {
+  explorer?: boolean;
+  planner?: "off" | "on_demand" | "auto" | "always";
+  memoryMode?: "off" | "readonly" | "readwrite";
+};
+
+export type SpecialistReport = {
+  subtask_id: string;
+  role: string;
+  status: string;
+  based_on_revision: string;
+  model_calls: number;
+  report?: {
+    answer?: string;
+    evidence?: Array<{ path: string; start_line: number; end_line: number; summary: string }>;
+    steps?: string[];
+    validation?: string[];
+    external_refs?: string[];
+  } | null;
+  error_code?: string;
+};
+
+export type WorkspaceMemory = {
+  memory_id: string;
+  name: string;
+  content: string;
+  memory_type: string;
+  status: string;
+  trust: string;
+  source: string;
+  source_run_id?: string;
+};
