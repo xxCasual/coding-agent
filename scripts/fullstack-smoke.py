@@ -191,7 +191,12 @@ def smoke(report, *, use_docker=False):
             final = wait_for(load_and_approve, lambda x: x["status"] in {"succeeded", "failed", "needs_attention", "interrupted"})
             assert final["status"] == "succeeded", final
             assert final["verification"]["status"] == "passed"
-            artifacts = call("GET", run_path + "/artifacts")
+            # The worker registers command artifacts after the graph records success.
+            artifacts = wait_for(
+                lambda: call("GET", run_path + "/artifacts"),
+                lambda items: any(item["summary"] == "execution.json" for item in items),
+                timeout=15,
+            )
             check_artifact = next(item for item in artifacts if item["summary"] == "execution.json")
             command_record = call("GET", run_path + f"/artifacts/{check_artifact['artifact_id']}")
             assert command_record["backend"] == backend and command_record["returncode"] == 0
